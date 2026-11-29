@@ -287,27 +287,27 @@
         <translation>Раз в три минуты туман выбирает одну дубовую скамейку в пятидесяти блоках от игрока - сиденье темнеет. Постой секунду на поляне вокруг тёмной - само сиденье плюс два блока - и уйдёшь в парк; дорога домой светится у ног перед средней скамьёй. Ужас сглаживается до двадцати пяти.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="146"/>
+        <location filename="../app/encountersdialog.cpp" line="147"/>
         <source>The Dog Without An Owner</source>
         <translation>Собака без владельца</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="147"/>
+        <location filename="../app/encountersdialog.cpp" line="148"/>
         <source>It follows the player in silence and disappears the moment you come near people.</source>
         <translation>Идёт за игроком молча и исчезает, стоит подойти к людям.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="149"/>
+        <location filename="../app/encountersdialog.cpp" line="150"/>
         <source>Night: a dog with no address falls in beside one walker - it keeps to him alone, slips away among people and is gone by dawn. It never makes a sound on its own.</source>
         <translation>Ночь: пёс без адреса пристрояется к одному из идущих - держится одного, исчезает среди людей и уходит к рассвету. Сам не подаёт голоса.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="152"/>
+        <location filename="../app/encountersdialog.cpp" line="153"/>
         <source>Graveyards</source>
         <translation>Кладбища</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="153"/>
+        <location filename="../app/encountersdialog.cpp" line="154"/>
         <source>Pumpkins That Turn To You</source>
         <translation>Тыквы, которые поворачиваются к тебе</translation>
     </message>
@@ -320,157 +320,157 @@
         <translation type="vanished">Никакой ночной кости: каждая тыква рядом круит своё очко каждые пять секунд, а уровень ужаса покупает лицам дополнительные повороты. Повернувшее лицо отдыхает минуту.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="161"/>
+        <location filename="../app/encountersdialog.cpp" line="162"/>
         <source>The Fresh Grave</source>
         <translation>Свежая могила</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="162"/>
+        <location filename="../app/encountersdialog.cpp" line="163"/>
         <source>Lit up as &apos;fresh soil&apos;. Do not dig: the shovel&apos;s sound breaks off on its own.</source>
         <translation>Подсвечена «свежим грунтом». Копать нельзя: звук лопаты обрывается сам.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="164"/>
+        <location filename="../app/encountersdialog.cpp" line="165"/>
         <source>Night 19:00-06:00, about 10% per cycle: one grave is lit up with fresh soil; dig into it and the grave digs itself back up.</source>
         <translation>Ночь 19:00-06:00, ~10% за цикл: одна могила подсвечена свежим грунтом; копнёшь - могила закапывается обратно.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="167"/>
+        <location filename="../app/encountersdialog.cpp" line="168"/>
         <source>The Night Procession</source>
         <translation>Ночная процессия</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="168"/>
+        <location filename="../app/encountersdialog.cpp" line="169"/>
         <source>At night a column of unseen mourners walks to the gates - only particles and steps. Stand in its way and they walk through.</source>
         <translation>Ночью колонна невидимок идёт к воротам — только частицы и шаги. Встанешь на путь — пройдут сквозь.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="170"/>
+        <location filename="../app/encountersdialog.cpp" line="171"/>
         <source>Late night 00:00-06:00, about 6% per cycle: soul fire marches along a graveyard alley from grave to grave, two seconds a cell; one procession at a time, and it walks only while somebody could see it.</source>
         <translation>Поздняя ночь 00:00-06:00, ~6% за цикл: аллейкой кладбища шагает soul fire от могилы к могиле, две секунды на клетку; колонна одна, и идёт она, пока её кто-то может видеть.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="174"/>
+        <location filename="../app/encountersdialog.cpp" line="175"/>
         <source>The Caretaker</source>
         <translation>Сторож</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="175"/>
+        <location filename="../app/encountersdialog.cpp" line="176"/>
         <source>A skeleton in the guard house: while you are near he pretends to sit; turn away and he already stands at the door.</source>
         <translation>Скелет в будке: при игроке делает вид, что сидит; отвернёшься — уже стоит у двери.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="177"/>
+        <location filename="../app/encountersdialog.cpp" line="178"/>
         <source>Late night 00:00-06:00, about 8% per cycle: come to one side of the mound and the caretaker is already standing on the opposite one; at dawn he leaves.</source>
         <translation>Поздняя ночь 00:00-06:00, ~8% за цикл: придёшь на одну сторону холмика - Смотритель уже на противоположной; к рассвету уходит.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="181"/>
+        <location filename="../app/encountersdialog.cpp" line="182"/>
         <source>Always 03:07</source>
         <translation>Всегда 03:07</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="182"/>
+        <location filename="../app/encountersdialog.cpp" line="183"/>
         <source>The cemetery clock strikes 03:07 even after the player broke its mechanism.</source>
         <translation>Часы кладбища бьют 03:07, даже когда игрок сломал механизм.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="184"/>
+        <location filename="../app/encountersdialog.cpp" line="185"/>
         <source>Seven bell strikes at exactly 03:07; the cemetery clock rebuilds itself after a break. Nothing more.</source>
         <translation>Семь ударов ровно в 03:07; часы кладбища отстраиваются после поломки. Больше ничего.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="186"/>
+        <location filename="../app/encountersdialog.cpp" line="187"/>
         <source>Metro and tunnels</source>
         <translation>Метро и тоннели</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="187"/>
+        <location filename="../app/encountersdialog.cpp" line="188"/>
         <source>The Last Train</source>
         <translation>Последний поезд</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="188"/>
+        <location filename="../app/encountersdialog.cpp" line="189"/>
         <source>Every few nights a train walks the tunnel: hostile mobs stay away while it runs. You can &apos;catch&apos; it and ride to the stash - a teleport room.</source>
         <translation>Раз в несколько ночей по тоннелю проходит поезд: враждебные мобы в это время не появляются. Можно «поймать» его и уехать в тайник (комната-телепорт).</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="191"/>
+        <location filename="../app/encountersdialog.cpp" line="192"/>
         <source>Deep night 05:00-06:00, about 10% per cycle: the train moves one cell every two seconds, clears the platform of mobs, and past the hall carries whoever stood on the platform to a room at the end of the line.</source>
         <translation>Глубокая ночь 05:00-06:00, ~10% за цикл: поезд идёт по клетке за две секунды, вычищает платформу от мобов, а проехав зал увозит стоявшего на платформе в комнату в конце линии.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="196"/>
+        <location filename="../app/encountersdialog.cpp" line="197"/>
         <source>The Station That Is Not</source>
         <translation>Станция, которой нет</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="197"/>
+        <location filename="../app/encountersdialog.cpp" line="198"/>
         <source>A signpost to the exit of a station that does not exist appears. Follow it: an empty hall, one burning lamp and a school desk.</source>
         <translation>У игрока появляется указатель на выход к станции, которой нет. Придёшь — пустой зал, один горящий фонарь и школьная парта.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="199"/>
+        <location filename="../app/encountersdialog.cpp" line="200"/>
         <source>Night 01:00-06:00, about 6% per cycle: the hall that is on no map lights up for about a minute - a lantern and a bell stand in it while nobody looks closely; the morning sweep removes them.</source>
         <translation>Ночь 01:00-06:00, ~6% за цикл: зал, которого нет на картах, светится около минуты - фонарь и колокол стоят в нём, пока никто не смотрит вблизи; утренний обход их забирает.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="203"/>
+        <location filename="../app/encountersdialog.cpp" line="204"/>
         <source>The Stair With One Flight More</source>
         <translation>Лестница на пролёт больше</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="204"/>
+        <location filename="../app/encountersdialog.cpp" line="205"/>
         <source>The escalator or the vestibule stairs climb one flight more than the outside shows. Inside, a decoy room.</source>
         <translation>Эскалатор или лестница вестибюля ведёт на пролёт больше, чем видно снаружи. Внутри — комната-обманка.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="206"/>
+        <location filename="../app/encountersdialog.cpp" line="207"/>
         <source>Night 03:00-06:00, about 6% per cycle: rail dust six times and a roar nobody counts the same way twice. The blocks never move.</source>
         <translation>Ночь 03:00-06:00, ~6% за цикл: шесть раз пыль над путями и рёв, который никто досчитает одинаково дважды. Блоки не двигаются.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="209"/>
+        <location filename="../app/encountersdialog.cpp" line="210"/>
         <source>The Breathing Rails</source>
         <translation>Дышащие рельсы</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="210"/>
+        <location filename="../app/encountersdialog.cpp" line="211"/>
         <source>The gap between the rails cyclically widens and narrows. At the middle of the span, a voice.</source>
         <translation>Зазор между путями циклически расширяется и сужается. На середине пролёта — голос.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="212"/>
+        <location filename="../app/encountersdialog.cpp" line="213"/>
         <source>Late night 00:00-06:00, about 6% per cycle: a red pulse walks the route, thinning and thickening, and at the middle a low sound leans in to listen to the sleeper. Only light and sound move; nobody is ever sealed inside.</source>
         <translation>Поздняя ночь 00:00-06:00, ~6% за цикл: по маршруту ходит красный пульс, разрежаясь и сгущаясь, а посередине низкий звук наклоняется послушать спящего. Двигаются только свет и звук; никого не запирает.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="217"/>
+        <location filename="../app/encountersdialog.cpp" line="218"/>
         <source>The Darkness Behind You</source>
         <translation>Тьма за спиной</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="218"/>
+        <location filename="../app/encountersdialog.cpp" line="219"/>
         <source>Light in the tunnel goes out in segments behind your back: every lamp keeps its own timer, and the dark catches up.</source>
         <translation>Свет в тоннеле гаснет сегментами за спиной: у каждого фонаря свой таймер, тьма догоняет.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="220"/>
+        <location filename="../app/encountersdialog.cpp" line="221"/>
         <source>The logic is coming: by the design the tunnel lamps will go out segment by segment behind the walker.</source>
         <translation>Логика дописывается: по замыслу фонари тоннеля будут гаснуть по сегментам за спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="222"/>
+        <location filename="../app/encountersdialog.cpp" line="223"/>
         <source>Tower living</source>
         <translation>Высотки</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="223"/>
+        <location filename="../app/encountersdialog.cpp" line="224"/>
         <source>Floor Nine And A Half</source>
         <translation>Этаж девять с половиной</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="224"/>
+        <location filename="../app/encountersdialog.cpp" line="225"/>
         <source>A door between the ninth and tenth floors. Behind it the same floor, only in mirrors: a duplicated mini-floor.</source>
         <translation>Дверь между девятым и десятым этажом. За ней — тот же этаж, только в зеркалах: сдублированный мини-этаж.</translation>
     </message>
@@ -483,257 +483,257 @@
         <translation type="vanished">Светильники Джека поворачивают резные лица к ближайшему свидетелю - блок меняется прямо на глазах; каждое лицо в кольце пятидесяти блоков, ночь за ночью.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="157"/>
+        <location filename="../app/encountersdialog.cpp" line="158"/>
         <source>No dice at all: every two seconds every graveyard pumpkin within fifty blocks of a player re-aims at the closest witness; a face already looking the right way stays quiet.</source>
         <translation>Никакого кубика: каждые две секунды каждая тыквенная голова на кладбище в пятидесяти блоках от игрока доворачивается к ближайшему свидетелю; лицо, которое уже смотрит куда надо, молчит.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="226"/>
+        <location filename="../app/encountersdialog.cpp" line="227"/>
         <source>After midnight the door that is on no plan shows in the stairwell of a tall house (about 8% per cycle). Open it from the flight and you stand on the landing. The floor takes each guest fifty-fifty: a chest in the hall (nine of ten plain, one of ten from a mansion), or company: five to fifteen monsters, or a warden. The floor promises each guest one of its four doors: only that one opens back onto your own flight; by morning nothing is left.</source>
         <translation>После полуночи в лестничной клетке высотника проступает дверь, которой нет на плане (~8% за цикл). Открой её с пролёта - ты на площадке. Этаж принимает каждого пятьдесят на пятьдесят: сундук в зале (девять из десяти простых, один из десяти из поместья) - или компания: от пяти до пятнадцати монстров, либо варден. Этаж обещает каждому гостю одну из четырёх своих дверей - вернёт на свой пролёт только она; к утру не остаётся ничего.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="234"/>
+        <location filename="../app/encountersdialog.cpp" line="235"/>
         <source>The Lift Without A Shaft</source>
         <translation>Лифт без шахты</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="235"/>
+        <location filename="../app/encountersdialog.cpp" line="236"/>
         <source>Call the lift on an empty flight - there will be a sound and &apos;doors&apos; opening onto a blind wall.</source>
         <translation>Вызвать лифт на пустом пролёте — будет звук и раскрывшиеся «двери» в глухую стену.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="237"/>
+        <location filename="../app/encountersdialog.cpp" line="238"/>
         <source>Late night 00:00-06:00, about 8% per cycle: press a button where there is no button and the shaft hums behind the stairwell wall, doors sliding across plain plaster. The cabin never comes.</source>
         <translation>Поздняя ночь 00:00-06:00, ~8% за цикл: нажми кнопку там, где кнопки нет, - за стеной лестничной клетки загудит шахта, двери разъедутся по глухой штукатурке. Кабина так и не приедет.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="241"/>
+        <location filename="../app/encountersdialog.cpp" line="242"/>
         <source>The Window Wave</source>
         <translation>Волна окон</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="242"/>
+        <location filename="../app/encountersdialog.cpp" line="243"/>
         <source>Light in every window of one house turns on in turn from bottom to top, over twenty seconds, and goes out all at once.</source>
         <translation>Свет во всех окнах одного дома включается по очереди снизу вверх, за двадцать секунд, и гаснет разом.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="244"/>
+        <location filename="../app/encountersdialog.cpp" line="245"/>
         <source>Night 19:00-06:00, about 8% per cycle: a wave of light runs up one house&apos;s windows and dies at once. Houses without a fit row of windows sit it out.</source>
         <translation>Ночь 19:00-06:00, ~8% за цикл: по окнам одного дома снизу вверх пробегает волна света и гаснет разом. Дома без годного ряда окон не участвуют.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="248"/>
+        <location filename="../app/encountersdialog.cpp" line="249"/>
         <source>The Roof Garden</source>
         <translation>Огород на крыше</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="249"/>
+        <location filename="../app/encountersdialog.cpp" line="250"/>
         <source>On the roof: a garden bed, an armchair and a sign &apos;do not disturb&apos;. The owner will shush anyone trampling the beds.</source>
         <translation>На крыше — грядка, кресло и табличка «не мешайте». Хозяин шикнет, если топтать по грядкам.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="251"/>
+        <location filename="../app/encountersdialog.cpp" line="252"/>
         <source>The logic is coming: by the design the roof will keep a garden with a guardian.</source>
         <translation>Логика дописывается: по замыслу на крыше заведётся грядка со сторожем.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="254"/>
+        <location filename="../app/encountersdialog.cpp" line="255"/>
         <source>The Boarded-Over Door</source>
         <translation>Заколоченная дверь</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="255"/>
+        <location filename="../app/encountersdialog.cpp" line="256"/>
         <source>A door that is on the plan but boarded over. At night there is crying behind it. Tear the boards off - a room full of inscriptions.</source>
         <translation>Дверь, которая есть на плане, но заколочена. Ночью из-за неё слышно плач. Снять доски — комната с надписями.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="257"/>
+        <location filename="../app/encountersdialog.cpp" line="258"/>
         <source>The logic is coming: by the design a boarded door and a room behind it.</source>
         <translation>Логика дописывается: по замыслу заколоченная дверь и комната за ней.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="259"/>
+        <location filename="../app/encountersdialog.cpp" line="260"/>
         <source>Streets and parking</source>
         <translation>Улицы и парковки</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="260"/>
+        <location filename="../app/encountersdialog.cpp" line="261"/>
         <source>The Extra Car</source>
         <translation>Лишняя машина</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="261"/>
+        <location filename="../app/encountersdialog.cpp" line="262"/>
         <source>A car on the parking lot that was not on the list (OSMC places cars deterministically - so this one is &apos;extra&apos;). Its tape deck plays the news about that driver.</source>
         <translation>Машина на парковке, которой не было в списке (OSMC расставляет машины детерминированно — вот и «лишняя»). Внутри магнитофон играет новости про «этого водителя».</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="264"/>
+        <location filename="../app/encountersdialog.cpp" line="265"/>
         <source>Night 01:00-06:00, about 8% per cycle: a radio talks beside one of the cars - three note block taps like a broadcast without words, a line on the actionbar; silence by morning.</source>
         <translation>Ночь 01:00-06:00, ~8% за цикл: у одной из машин играет радио голосами: три удара note block, как передача без слов, строка над хотбаром; к утру тихо.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="268"/>
+        <location filename="../app/encountersdialog.cpp" line="269"/>
         <source>The Flasher Without A Car</source>
         <translation>Мигалка без машины</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="269"/>
+        <location filename="../app/encountersdialog.cpp" line="270"/>
         <source>A flasher without a car over an empty intersection. Come near - it dies here and lights up behind your back.</source>
         <translation>Мигалка без машины на пустом перекрёстке. Подойдёшь — гаснет здесь и включается за спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="271"/>
+        <location filename="../app/encountersdialog.cpp" line="272"/>
         <source>Evening 18:00-06:00, about 10% per cycle: a blue blink over one of the crossings; approach and it goes out here and comes on behind you.</source>
         <translation>Вечер 18:00-06:00, ~10% за цикл: синее мигание над одним из перекрёстков; подойдёшь - гаснет здесь и включается за спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="274"/>
+        <location filename="../app/encountersdialog.cpp" line="275"/>
         <source>The Interchange Loop</source>
         <translation>Петля развязки</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="275"/>
+        <location filename="../app/encountersdialog.cpp" line="276"/>
         <source>You passed the same interchange sign three times - and the block around you &apos;re-assembled&apos;: the neighboring chunks swapped in a mini-location.</source>
         <translation>Проехал один и тот же знак развязки трижды — квартал вокруг «пересобрался»: соседние чанки подменены мини-локацией.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="278"/>
+        <location filename="../app/encountersdialog.cpp" line="279"/>
         <source>The logic is coming: by the design a block reassembling around the same sign.</source>
         <translation>Логика дописывается: по замыслу квартал, пересобирающийся вокруг одного и того же знака.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="281"/>
+        <location filename="../app/encountersdialog.cpp" line="282"/>
         <source>The Roadworks On The Viaduct</source>
         <translation>Ремонт на виадуке</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="282"/>
+        <location filename="../app/encountersdialog.cpp" line="283"/>
         <source>&apos;Roadworks&apos; of blocks on the viaduct ahead. Clear the wreck and behind it is a cliff into nothing: the world&apos;s end, staged.</source>
         <translation>На виадуке впереди «дорожные работы» из блоков. Разобрать завал — за ним обрыв в никуда: иллюзия конца мира.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="284"/>
+        <location filename="../app/encountersdialog.cpp" line="285"/>
         <source>The logic is coming: by the design a wreck on the viaduct with a cliff behind it.</source>
         <translation>Логика дописывается: по замыслу завал на виадуке с обрывом за ним.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="287"/>
+        <location filename="../app/encountersdialog.cpp" line="288"/>
         <source>The Hitchhiker</source>
         <translation>Автостопщик</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="288"/>
+        <location filename="../app/encountersdialog.cpp" line="289"/>
         <source>A voice from the road edge asks for a ride. Take him and two hundred meters on he vanishes, leaving a note.</source>
         <translation>Голос с обочины просит подвезти. Посадишь — через двести метров исчезнет, оставит записку.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="290"/>
+        <location filename="../app/encountersdialog.cpp" line="291"/>
         <source>Night 04:00-06:00, about 6% per cycle: somebody waits at the road edge with a lantern; come close to offer a ride and the lantern burns on empty asphalt. By morning a note lies there: &apos;I did not ride. thank you anyway&apos;.</source>
         <translation>Ночь 04:00-06:00, ~6% за цикл: у обочины кто-то ждёт с фонарём; подойдёшь подвезти - фонарь горит на пустом асфальте. К утру на нём записка: я не поехал. всё равно спасибо.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="294"/>
+        <location filename="../app/encountersdialog.cpp" line="295"/>
         <source>Schools</source>
         <translation>Школы</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="295"/>
+        <location filename="../app/encountersdialog.cpp" line="296"/>
         <source>The Game In The Gym</source>
         <translation>Игра в спортзале</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="296"/>
+        <location filename="../app/encountersdialog.cpp" line="297"/>
         <source>At night somebody plays on the gym&apos;s net - the sounds of a ball. Step in: the ball rolls toward the door.</source>
         <translation>Ночью в спортзале на сетке кто-то играет — звуки мяча. Зайти: мяч катится к двери.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="298"/>
+        <location filename="../app/encountersdialog.cpp" line="299"/>
         <source>Night 01:00-06:00, about 10% per cycle: a snowball hops between three cells of the school gym - the yard plays by itself; by morning the ball lies still.</source>
         <translation>Ночь 01:00-06:00, ~10% за цикл: снежок скачет между тремя клетками школьного зала - двор играет сам; к утру мяч замирает.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="302"/>
+        <location filename="../app/encountersdialog.cpp" line="303"/>
         <source>The Skipping Rope</source>
         <translation>Скакалка</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="303"/>
+        <location filename="../app/encountersdialog.cpp" line="304"/>
         <source>In the yard a skipping rope jumps that nobody turns - and &apos;two of them&apos; jump into it.</source>
         <translation>Во дворе скачет скакалка, которую никто не крутит, — и «двое» под неё прыгают.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="305"/>
+        <location filename="../app/encountersdialog.cpp" line="306"/>
         <source>Night 01:00-06:00, about 8% per cycle: the rhythm of a note block, a rope of crit particles across the dark, and on every beat two small silhouettes rise and sit back down.</source>
         <translation>Ночь 01:00-06:00, ~8% за цикл: ритм note block, верёвка из crit-частиц через темноту и на каждую долю два силуэта поменьше поднимаются и садятся обратно.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="309"/>
+        <location filename="../app/encountersdialog.cpp" line="310"/>
         <source>The Empty Auditorium</source>
         <translation>Пустой актовый зал</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="310"/>
+        <location filename="../app/encountersdialog.cpp" line="311"/>
         <source>A spotlight switches on by itself over one empty chair; on the stage, the chalk outline of a &apos;graduate&apos;.</source>
         <translation>Прожектор сам включается на пустое кресло; на сцене меловой контур «выпускника».</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="312"/>
+        <location filename="../app/encountersdialog.cpp" line="313"/>
         <source>Night 02:00-06:00, about 6% per cycle: a pillar of end rod over the school yard, three slow pulses, and the outline of a graduate drawn in white sparks.</source>
         <translation>Ночь 02:00-06:00, ~6% за цикл: столб end rod над школьным двором, три медленных импульса и контур выпускника белыми искрами.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="316"/>
+        <location filename="../app/encountersdialog.cpp" line="317"/>
         <source>Yesterday&apos;s Timetable</source>
         <translation>Расписание на вчера</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="317"/>
+        <location filename="../app/encountersdialog.cpp" line="318"/>
         <source>The subjects on the board &apos;for tomorrow&apos; get rewritten to &apos;yesterday&apos;s&apos; - including teachers the school never had.</source>
         <translation>Предметы на доске «на завтра» переписываются на предметы «на вчера» — включая тех, которых в школе никогда не было.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="319"/>
+        <location filename="../app/encountersdialog.cpp" line="320"/>
         <source>Morning 07:00-12:00, about 8% per cycle: dust over the school&apos;s chest, a scrap left on its lid, and the last line reads a name the city does not have. The scrap can be picked up.</source>
         <translation>Утро 07:00-12:00, ~8% за цикл: пыль над сундуком у школы, клочок на крышке, а последней строкой - имя, которого город не знает. Листок можно взять.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="322"/>
+        <location filename="../app/encountersdialog.cpp" line="323"/>
         <source>Private sector</source>
         <translation>Частный сектор</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="323"/>
+        <location filename="../app/encountersdialog.cpp" line="324"/>
         <source>The Banya With Lights On</source>
         <translation>Баня со светом</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="324"/>
+        <location filename="../app/encountersdialog.cpp" line="325"/>
         <source>A banya that is &apos;abandoned&apos; yet steams and glows. Inside, a basin and a broom; take the broom and you will hear &apos;put it back&apos;, and it will not be yours to take until night.</source>
         <translation>Баня, которая «брошена», а в ней пар и свет. Внутри таз и веник; возьмёшь веник — услышишь «положи обратно», и взять его нельзя до ночи.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="327"/>
+        <location filename="../app/encountersdialog.cpp" line="328"/>
         <source>The logic is coming: by the design a banya with steam and a broom that must go back.</source>
         <translation>Логика дописывается: по замыслу баня с паром и веником, который должен вернуться.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="330"/>
+        <location filename="../app/encountersdialog.cpp" line="331"/>
         <source>The Gate That Is Always Locked</source>
         <translation>Калитка, которая всегда заперта</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="331"/>
+        <location filename="../app/encountersdialog.cpp" line="332"/>
         <source>The wicket that is &apos;always locked&apos; stands open for the third time. Behind it the same plot, only in winter: a mini-substitution.</source>
         <translation>Калитка, которая «всегда заперта», в третий раз открыта. За ней — тот же участок, но зимой: мини-подмена.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="333"/>
+        <location filename="../app/encountersdialog.cpp" line="334"/>
         <source>The logic is coming: by the design a wicket into the same plot, but winter.</source>
         <translation>Логика дописывается: по замыслу калитка в тот же участок, только зимой.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="336"/>
+        <location filename="../app/encountersdialog.cpp" line="337"/>
         <source>The Scarecrow That Turned</source>
         <translation>Пугало, которое повернулось</translation>
     </message>
@@ -746,517 +746,537 @@
         <translation type="vanished">Ночь: пугало поворачивается лицом к дому, надевает тыкву и доску «уйди к утру»; днём снова спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="154"/>
+        <location filename="../app/encountersdialog.cpp" line="155"/>
         <source>Jack-o&apos;-lanterns turn their carved faces toward the nearest witness - the block changes right before your eyes, every face within a fifty-block ring, day or night.</source>
         <translation>Резные тыквы поворачивают лица к ближайшему свидетелю — блок меняется прямо у вас на глазах; каждая тыква в кольце пятидесяти блоков, днём и ночью.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="337"/>
+        <location filename="../app/encountersdialog.cpp" line="338"/>
         <source>By day it stands with its back to the house - you may check and turn it. At night it faces the house, and on its chest a board says &apos;leave by morning&apos;. And it does not like being watched from behind.</source>
         <translation>Днём стоит спиной к дому — проверь и поверни. Ночью смотрит на дом, а на груди доска «уходи к утру». И оно не любит, когда на него смотрят со спины.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="340"/>
+        <location filename="../app/encountersdialog.cpp" line="341"/>
         <source>Night: the scarecrow turns to face the house, puts on a carved pumpkin and the warning &apos;leave by morning&apos;; by day it turns back. And every two seconds: if the closest player within twenty blocks is not looking at him, he swings around to watch them - look back and he is at his post again.</source>
         <translation>Ночью: пугало поворачивается к дому, надевает резную тыкву и табличку «уходи к утру»; днём поворачивается обратно. И каждые две секунды: если ближайший игрок в двадцати блоках не смотрит на него, пугало разворачивается к нему — оглянёшься, и оно снова на посту.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="345"/>
+        <location filename="../app/encountersdialog.cpp" line="346"/>
         <source>The Dog Howling At One Fence</source>
         <translation>Пёс, воющий у одного забора</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="346"/>
+        <location filename="../app/encountersdialog.cpp" line="347"/>
         <source>The neighbor&apos;s dog howls at one fence only. By that fence, an underground run into the forest.</source>
         <translation>Соседская собака воет только у одного забора. У того забора — подземный ход в лес.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="348"/>
+        <location filename="../app/encountersdialog.cpp" line="349"/>
         <source>Late night 00:00-06:00, about 10% per cycle: a howl from the field past the last house, and six seconds later an answer from further off. The underground run is still being dug.</source>
         <translation>Поздняя ночь 00:00-06:00, ~10% за цикл: вой с поля за последним домом, через шесть секунд ответ дальше. Подземный ход ещё докапывается.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="351"/>
+        <location filename="../app/encountersdialog.cpp" line="352"/>
         <source>Woods and industry</source>
         <translation>Леса и промзоны</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="352"/>
+        <location filename="../app/encountersdialog.cpp" line="353"/>
         <source>The White Moths</source>
         <translation>Белые мотыльки</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="353"/>
+        <location filename="../app/encountersdialog.cpp" line="354"/>
         <source>A flight of white moth particles around one lamp. Stand in the center - the wing sound dies right in your ear.</source>
         <translation>Стая белых мотыльков-частиц вокруг одного фонаря. Встанешь в центр — звук крыльев стихает прямо в ухе.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="355"/>
+        <location filename="../app/encountersdialog.cpp" line="356"/>
         <source>Night 01:00-06:00, about 10% per cycle: a ring of moths turns around one lamp for about a minute; stand in the middle and the world goes quiet.</source>
         <translation>Ночь 01:00-06:00, ~10% за цикл: круг мотыльков крутится вокруг одного фонаря около минуты; встань в середину - мир стихает.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="359"/>
+        <location filename="../app/encountersdialog.cpp" line="360"/>
         <source>The Hum Of The Power Line</source>
         <translation>Гул ЛЭП</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="360"/>
+        <location filename="../app/encountersdialog.cpp" line="361"/>
         <source>A power-line cut with no pylons - the wires lie in the earth, and fifty hertz is audible. At the cut&apos;s end, a meter booth serving the whole district.</source>
         <translation>Просека линии без опор — провода лежат в земле, и слышно пятьдесят герц. В конце просеки — будка со счётчиком на весь район.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="363"/>
+        <location filename="../app/encountersdialog.cpp" line="364"/>
         <source>Night 02:00-06:00, about 8% per cycle: one lamp carries the hum tonight - three low pulses under the light, and the ordinary night again. The wires stay underground.</source>
         <translation>Ночь 02:00-06:00, ~8% за цикл: одна лампа несёт гул сегодня - три низких импульса под светом, и обычная ночь. Провода остаются под землёй.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="367"/>
+        <location filename="../app/encountersdialog.cpp" line="368"/>
         <source>The Dead Camp</source>
         <translation>Мёртвый лагерь</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="368"/>
+        <location filename="../app/encountersdialog.cpp" line="369"/>
         <source>An abandoned camp in the woods (OSMC builds such): the fire burns itself out, a fresh spoon lies by the coals.</source>
         <translation>Заброшенный лагерь в лесу (OSMC такие строит): костёр дотлевёт сам, рядом свежая ложка у углей.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="370"/>
         <source>The logic is coming: by the design a fire dying out by itself and somebody&apos;s spoon.</source>
-        <translation>Логика дописывается: по замыслу дотлевающий сам костёр и чья-то ложка.</translation>
+        <translation type="vanished">Логика дописывается: по замыслу дотлевающий сам костёр и чья-то ложка.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="373"/>
+        <location filename="../app/encountersdialog.cpp" line="375"/>
         <source>The Conveyor At Night</source>
         <translation>Ночной конвейер</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="374"/>
+        <location filename="../app/encountersdialog.cpp" line="376"/>
         <source>At night the shop floor&apos;s conveyor rolls a crate out onto the street. Inside: a mannequin in working overalls.</source>
         <translation>Ночью конвейер цеха вывозит на улицу ящик. Внутри — манекен в рабочей робе.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="376"/>
+        <location filename="../app/encountersdialog.cpp" line="378"/>
         <source>The logic is coming: by the design a crate rolling out at night with a &apos;worker&apos; inside.</source>
         <translation>Логика дописывается: по замыслу ящик, выезжающий ночью, с рабочим внутри.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="379"/>
+        <location filename="../app/encountersdialog.cpp" line="381"/>
         <source>The Window In The Taiga</source>
         <translation>Окно в тайге</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="380"/>
+        <location filename="../app/encountersdialog.cpp" line="382"/>
         <source>In the taiga by the private sector a path leads exactly to a &apos;window&apos; between houses. In the window, the light of your own campfire.</source>
         <translation>В тайге у частного сектора тропинка ведёт ровно к «окну» между домами. В окне — свет твоего костра.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="382"/>
+        <location filename="../app/encountersdialog.cpp" line="384"/>
         <source>The logic is coming: by the design a path leading to a lit window in the taiga.</source>
         <translation>Логика дописывается: по замыслу тропинка к освещённому окну в тайге.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="384"/>
+        <location filename="../app/encountersdialog.cpp" line="386"/>
         <source>Water</source>
         <translation>Вода</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="385"/>
+        <location filename="../app/encountersdialog.cpp" line="387"/>
         <source>The Light Path On The Bottom</source>
         <translation>Светящаяся дорожка на дне</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="386"/>
         <source>In the park lake a path of pale stone lies along the bottom. Walk it and the light goes out in patches behind your back.</source>
-        <translation>В озере парка по дну лежит дорожка из светлого камня. Идёшь по ней — свет гаснет участками за спиной.</translation>
+        <translation type="vanished">В озере парка по дну лежит дорожка из светлого камня. Идёшь по ней — свет гаснет участками за спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="388"/>
         <source>The logic is coming: by the design a light path under water dying section by section behind the walker.</source>
-        <translation>Логика дописывается: по замыслу светящаяся дорожка под водой, гаснущая участками за спиной.</translation>
+        <translation type="vanished">Логика дописывается: по замыслу светящаяся дорожка под водой, гаснущая участками за спиной.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="391"/>
+        <location filename="../app/encountersdialog.cpp" line="395"/>
         <source>Offerings On The Railing</source>
         <translation>Приношения на перилах</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="392"/>
+        <location filename="../app/encountersdialog.cpp" line="396"/>
         <source>On the bridge railing &apos;offerings&apos; arrange themselves in rows of three. By morning the row has grown again.</source>
         <translation>На перилах моста рядами складываются «приношения» по три предмета. К утру ряд дополняется сам.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="394"/>
         <source>The logic is coming: by the design offerings on the railing, filling up by morning.</source>
-        <translation>Логика дописывается: по замыслу приношения на перилах, дополняющиеся к утру.</translation>
+        <translation type="vanished">Логика дописывается: по замыслу приношения на перилах, дополняющиеся к утру.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="397"/>
+        <location filename="../app/encountersdialog.cpp" line="371"/>
+        <source>Late night 01:00-05:00, about 10% per cycle: one of the camps lights a fire of its own - five minutes of crackle, five of embers, and a spoon left by the coals, not for taking. The morning puts the fire out and hides the spoon.</source>
+        <translation>Поздняя ночь 01:00-05:00, ~10% за цикл: в одном из лагерей леса сам собой разгорается костёр — пять минут треска, пять минут углей, а у углей остаётся ложка, которую не взять. Утром огонь гаснет, и ложка исчезает.</translation>
+    </message>
+    <message>
+        <location filename="../app/encountersdialog.cpp" line="388"/>
+        <source>In a lake a row of small fires burns along the bottom, under the water. Walk the path and the flames come up beside you and dim behind your back.</source>
+        <translation>На дне озера под водой горит вдоль дна ряд маленьких огоньков. Иди по дорожке — пламя вскипает рядом и гаснет за спиной.</translation>
+    </message>
+    <message>
+        <location filename="../app/encountersdialog.cpp" line="390"/>
+        <source>Late night 01:00-05:30, about 10% per cycle: a crackle answers from under the dark water. Through every night 19:00-06:00 the fires of the baked path burn up next to a swimmer and dim behind him, and the morning leaves the whole path burning.</source>
+        <translation>Поздняя ночь 01:00-05:30, ~10% за цикл: из-под тёмной воды отвечает треск. Всю ночь 19:00-06:00 огни запечённой дорожки разгораются рядом с тем, кто плывёт по ней, и гаснут у него за спиной, а утро оставляет гореть всю дорожку.</translation>
+    </message>
+    <message>
+        <location filename="../app/encountersdialog.cpp" line="398"/>
+        <source>Late night 02:00-06:00, about 10% per cycle: something light goes over the railing - a throw, and a splash a second later; by morning the row of flower pots on the deck has grown by one more.</source>
+        <translation>Поздняя ночь 02:00-06:00, ~10% за цикл: через перила перелетает что-то лёгкое — бросок, секунду спустя плёск; к утру ряд горшков на настиле моста стал на один больше.</translation>
+    </message>
+    <message>
+        <location filename="../app/encountersdialog.cpp" line="402"/>
         <source>The Reflection Of An Absent Cloud</source>
         <translation>Отражение несуществующего облака</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="398"/>
+        <location filename="../app/encountersdialog.cpp" line="403"/>
         <source>In the fountain&apos;s or the river&apos;s water a cloud is reflected that is not in this sky.</source>
         <translation>В воде фонтана или реки отражается облако, которого на небе нет.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="400"/>
+        <location filename="../app/encountersdialog.cpp" line="405"/>
         <source>Night 01:00-06:00, about 6% per cycle: a white softness drifts over the water three sweeps, passing under your own reflection.</source>
         <translation>Ночь 01:00-06:00, ~6% за цикл: белая мягкость проходит три зачерка по воде - под твоим собственным отражением.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="402"/>
+        <location filename="../app/encountersdialog.cpp" line="407"/>
         <source>Underground</source>
         <translation>Подземка</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="403"/>
+        <location filename="../app/encountersdialog.cpp" line="408"/>
         <source>The Fourth Wall</source>
         <translation>Четвёртая стена</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="404"/>
+        <location filename="../app/encountersdialog.cpp" line="409"/>
         <source>In a cave grotto a corridor opens onto a &apos;flooded&apos; copy of the street that is above.</source>
         <translation>В пещерном гроте появляется коридор в «затопленную» копию улицы, которая наверху.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="406"/>
+        <location filename="../app/encountersdialog.cpp" line="411"/>
         <source>The logic is coming: by the design a corridor into a flooded copy of the street.</source>
         <translation>Логика дописывается: по замыслу коридор в затопленную копию улицы.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="409"/>
+        <location filename="../app/encountersdialog.cpp" line="414"/>
         <source>The Glowing Circle</source>
         <translation>Светящийся круг</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="410"/>
+        <location filename="../app/encountersdialog.cpp" line="415"/>
         <source>A glowing patterned circle on a cave floor. Stand in the center - the world&apos;s sounds fall silent for thirty seconds.</source>
         <translation>Светящийся узорчатый круг на полу пещеры. Встанешь в центр — тишина звуков мира на тридцать секунд.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="412"/>
+        <location filename="../app/encountersdialog.cpp" line="417"/>
         <source>The logic is coming: by the design a pattern that silences the world at its center.</source>
         <translation>Логика дописывается: по замыслу узор, глушащий мир в своём центре.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="415"/>
+        <location filename="../app/encountersdialog.cpp" line="420"/>
         <source>The Ghost Rrolley</source>
         <translation>Призрак вагонетки</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="416"/>
+        <location filename="../app/encountersdialog.cpp" line="421"/>
         <source>The metro draisine comes if you simply stand on the rails and wait.</source>
         <translation>Вагонетка на рельсах метростроя приедет, если просто стоять на путях и ждать.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="417"/>
+        <location filename="../app/encountersdialog.cpp" line="422"/>
         <source>Late night 00:00-06:00, about 6% per cycle: stand on the rails and wait - a real handcart rolls along the baked route toward you with sparks, and at the far end it simply stops existing.</source>
         <translation>Поздняя ночь 00:00-06:00, ~6% за цикл: постой на путях и подожди - реальная дрезина едет по маршруту к тебе с искрами, а в конце маршрута просто перестаёт существовать.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="420"/>
+        <location filename="../app/encountersdialog.cpp" line="425"/>
         <source>Base and prison</source>
         <translation>Военка и тюрьма</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="421"/>
+        <location filename="../app/encountersdialog.cpp" line="426"/>
         <source>The Base Radio At Night</source>
         <translation>Радио базы ночью</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="422"/>
+        <location filename="../app/encountersdialog.cpp" line="427"/>
         <source>At night the base loudspeakers read out coordinates and &apos;do not go&apos;. Go there: empty - but the &apos;meeting&apos; never appears there again.</source>
         <translation>Ночью из динамиков базы — координаты и «не ходи». Сходишь туда: пусто, но «встреча» там уже не появляется.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="424"/>
+        <location filename="../app/encountersdialog.cpp" line="429"/>
         <source>The logic is coming: by the design coordinates from a loudspeaker and a cancelled meeting.</source>
         <translation>Логика дописывается: по замыслу координаты из репродуктора и отменённая встреча.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="427"/>
+        <location filename="../app/encountersdialog.cpp" line="432"/>
         <source>The Sentry Not In The Garrison</source>
         <translation>Часовой не из гарнизона</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="428"/>
+        <location filename="../app/encountersdialog.cpp" line="433"/>
         <source>By the base wicket stands one sentry who is not in the garrison. He does not pass the gate - he walks around the fence.</source>
         <translation>У калитки базы стоит один часовой, которого нет в гарнизоне. Через ворота не проходит — обходит забор.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="430"/>
+        <location filename="../app/encountersdialog.cpp" line="435"/>
         <source>The logic is coming: by the design a sentry the gate will not take.</source>
         <translation>Логика дописывается: по замыслу часовой, через которого проходят ворота.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="432"/>
+        <location filename="../app/encountersdialog.cpp" line="437"/>
         <source>The Camp That Vanishes By Dawn</source>
         <translation>Лагерь, исчезающий к утру</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="433"/>
+        <location filename="../app/encountersdialog.cpp" line="438"/>
         <source>A camp of sacks and crates grows by the industrial zone and is gone by dawn. In the sacks, &apos;passports&apos; carrying the names of people from this city.</source>
         <translation>Лагерь из мешков и ящиков появляется у промзоны и исчезает к утру. В мешках — «паспорта» с именами жителей города.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="436"/>
+        <location filename="../app/encountersdialog.cpp" line="441"/>
         <source>The logic is coming: by the design a camp that exists at night and is gone by dawn.</source>
         <translation>Логика дописывается: по замыслу лагерь, которого к утру уже нет.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="438"/>
+        <location filename="../app/encountersdialog.cpp" line="443"/>
         <source>Micro wonders</source>
         <translation>Мелкие чудеса</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="439"/>
+        <location filename="../app/encountersdialog.cpp" line="444"/>
         <source>The Winking Lamp</source>
         <translation>Фонарь, который подмигивает</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="440"/>
+        <location filename="../app/encountersdialog.cpp" line="445"/>
         <source>A lamp winks right above the player - a change of its lit state.</source>
         <translation>Фонарь подмигивает прямо над игроком — смена lit-состояния.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="441"/>
+        <location filename="../app/encountersdialog.cpp" line="446"/>
         <source>Night 19:00-06:00, about 8% per cycle: one street lamp goes dark and comes back beat by beat; for the exporter&apos;s own lantern the dark is the empty cell it hangs in, for a mast the dark glowstones.</source>
         <translation>Ночь 19:00-06:00, ~8% за цикл: один фонарь гаснет и загорается по такту; у собственного фонаря тьма - пустая ячейка, у мачты - тёмные glowstone.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="445"/>
+        <location filename="../app/encountersdialog.cpp" line="450"/>
         <source>The Field Of Silence</source>
         <translation>Поле тишины</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="446"/>
+        <location filename="../app/encountersdialog.cpp" line="451"/>
         <source>A trap of silence: within ten blocks neither steps nor mobs are heard - for fifteen seconds.</source>
         <translation>Капкан тишины: в радиусе десяти блоков не слышно ни шагов, ни мобов — на пятнадцать секунд.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="448"/>
+        <location filename="../app/encountersdialog.cpp" line="453"/>
         <source>Any hour, about 6% per cycle: around one lamp the sound falls out of the air for a quarter of a minute; the ambience comes back by itself.</source>
         <translation>В любое время, ~6% за цикл: вокруг одного фонаря звук выпадает из воздуха на четверть минуты; фон возвращается сам.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="451"/>
+        <location filename="../app/encountersdialog.cpp" line="456"/>
         <source>The Rain Above One Street</source>
         <translation>Дождь над одной улицей</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="452"/>
+        <location filename="../app/encountersdialog.cpp" line="457"/>
         <source>Rain falls over one street only: splash particles overhead and rain sound, while beside it - dry.</source>
         <translation>Дождь идёт только над одним участком: splash-частицы над головой и звук, а рядом — сухо.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="454"/>
+        <location filename="../app/encountersdialog.cpp" line="459"/>
         <source>Any hour, about 8% per cycle: a wet column of splash and rain sound over one street lamp; the world&apos;s weather stays untouched - a local stylization.</source>
         <translation>В любое время, ~8% за цикл: мокрая колонна splash и звука дождя над одним фонарём; погода мира не тронута - локальная стилизация.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="458"/>
+        <location filename="../app/encountersdialog.cpp" line="463"/>
         <source>The Silhouette In The Windows</source>
         <translation>Силуэт в окнах</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="459"/>
+        <location filename="../app/encountersdialog.cpp" line="464"/>
         <source>On the fifth floor a silhouette with a lantern stands in the window and walks along the row of windows like a sleepwalker.</source>
         <translation>На пятом этаже в окне стоит силуэт с фонарём и «лунатиком» идёт вдоль ряда окон.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="461"/>
+        <location filename="../app/encountersdialog.cpp" line="466"/>
         <source>Late night 04:00-06:00, about 6% per cycle: a floating lantern crosses one row of a baked facade, one window per second and a half.</source>
         <translation>Поздняя ночь 04:00-06:00, ~6% за цикл: плавающий фонарь идёт по ряду одного фасада, по окну за полторы секунды.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="464"/>
+        <location filename="../app/encountersdialog.cpp" line="469"/>
         <source>The Shadows Too Long For Noon</source>
         <translation>Слишком длинные тени</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="465"/>
+        <location filename="../app/encountersdialog.cpp" line="470"/>
         <source>The noon shadows of the houses are ten degrees longer than they should be.</source>
         <translation>Полуденные тени домов на десять градусов длиннее, чем должны быть.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="467"/>
+        <location filename="../app/encountersdialog.cpp" line="472"/>
         <source>In the dusk, while the sky is still light: a dark seam of particles creeps away from a lamp three sweeps, each one thinner and longer; when the sky goes dark, the shadow is gone - the shadow is all that ever stood there.</source>
         <translation>На сумерках, пока небо ещё светлое: тёмный шов частиц трижды ползёт от фонаря, каждый раз тоньше и дальше; стемнеет - тень исчезает. Тень - единственное, что вообще здесь стояло.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="472"/>
+        <location filename="../app/encountersdialog.cpp" line="477"/>
         <source>The Cat Council</source>
         <translation>Кошачий консилиум</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="473"/>
+        <location filename="../app/encountersdialog.cpp" line="478"/>
         <source>The city&apos;s cats gather in a &apos;council&apos; by one entrance. Come near and they file off to their homes.</source>
         <translation>Городские коты собираются «консилиумом» у одного подъезда. Подойдёшь — разойдутся по домам.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="475"/>
+        <location filename="../app/encountersdialog.cpp" line="480"/>
         <source>Night 19:00-06:00, about 35% per cycle: the cats sit in council by one stop; scatter them and the next roll gathers them somewhere else.</source>
         <translation>Ночь 19:00-06:00, ~35% за цикл: коты собираются советом у одной остановки; разгонишь - следующий шанс соберёт их в другом месте.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="477"/>
+        <location filename="../app/encountersdialog.cpp" line="482"/>
         <source>Bonus legends</source>
         <translation>Бонусные легенды</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="478"/>
+        <location filename="../app/encountersdialog.cpp" line="483"/>
         <source>The Telephone Booth That Rings</source>
         <translation>Телефонная будка, которая звонит</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="479"/>
+        <location filename="../app/encountersdialog.cpp" line="484"/>
         <source>The city&apos;s &apos;telephone for the ears&apos;: the booth rings. Take the handset and you are dictated a route to a meeting.</source>
         <translation>Городской «слуховой телефон»: будка звонит. Возьмёшь трубку — продиктуют маршрут к встрече.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="481"/>
+        <location filename="../app/encountersdialog.cpp" line="486"/>
         <source>The logic is coming: by the design a call dictating the route to a meeting.</source>
         <translation>Логика дописывается: по замыслу звонок, диктующий маршрут к встрече.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="484"/>
+        <location filename="../app/encountersdialog.cpp" line="489"/>
         <source>The Night Market</source>
         <translation>Ночной базар</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="485"/>
+        <location filename="../app/encountersdialog.cpp" line="490"/>
         <source>On an empty square, five minutes of trade. By morning: a row of empty crates and change left on the counter.</source>
         <translation>На пустой площади — пять минут торговли. К утру ряд пустых ящиков и сдача на прилавке.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="487"/>
+        <location filename="../app/encountersdialog.cpp" line="492"/>
         <source>Night 01:00-06:00, about 6% per cycle: stalls of lantern light with no wood set up where the field lay all day, and the murmur of a hundred buyers is one villager&apos;s whisper; by the time you reach the stop the row is packing up.</source>
         <translation>Ночь 01:00-06:00, ~6% за цикл: там, где весь день лежало поле, встают прилавки из света без дерева, а гул сотни покупателей - шёпот одного жильца; дойдёшь до остановки - ряд уже сворачивается.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="492"/>
+        <location filename="../app/encountersdialog.cpp" line="497"/>
         <source>The Street That Builds Itself</source>
         <translation>Улица, которая строится</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="493"/>
+        <location filename="../app/encountersdialog.cpp" line="498"/>
         <source>A street that builds itself: fences, and progress visible every day. By the seventh day the house is finished - and it hosts the first meeting.</source>
         <translation>Улица, которая строится: заборы, и прогресс виден каждый день. К седьмому дню дом достроят — и в нём состоится первая встреча.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="496"/>
+        <location filename="../app/encountersdialog.cpp" line="501"/>
         <source>Late night 00:00-06:00, about 6% per cycle: the street &apos;climbs&apos; by sound - a gravel groan under the asphalt, dust through the seams, a lamp standing higher over the road. The blocks never move; the day-by-day build is still coming.</source>
         <translation>Поздняя ночь 00:00-06:00, ~6% за цикл: улица «строится» звуком - gravel стонет под асфальтом, пыль в стыках, фонарь выше над дорогой. Блоки не двигаются; стройки по дням ещё дописываются.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="501"/>
+        <location filename="../app/encountersdialog.cpp" line="506"/>
         <source>The Teasing Sign</source>
         <translation>Табличка-дразнилка</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="502"/>
+        <location filename="../app/encountersdialog.cpp" line="507"/>
         <source>A sign by the metro: &apos;do not go into the tunnel&apos;. Go in, and in the morning the sign reads: &apos;I told you&apos;.</source>
         <translation>Табличка у метро: «не ходи в тоннель». Идёшь — утром табличка: «я же сказала».</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="504"/>
-        <source>The logic is coming: by the design a sign that rewrites itself by morning.</source>
-        <translation>Логика дописывается: по замыслу табличка, которая к утру переписывает себя.</translation>
+        <location filename="../app/encountersdialog.cpp" line="509"/>
+        <source>Always on: every metro tunnel mouth wears its sign from the first night. Whoever is seen passing the sign or riding the line to the far end hears a pling at the next dawn - the sign now reads &apos;i told you so&apos;, once a visit.</source>
+        <translation>Всегда: у каждого входа в метро с первой ночи висит табличка. Кто прошёл мимо таблички или доехал по линии до дальнего конца, на следующей заре слышит «плинг» — на табличке теперь «я же сказала», один раз за визит.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="506"/>
+        <source>The logic is coming: by the design a sign that rewrites itself by morning.</source>
+        <translation type="vanished">Логика дописывается: по замыслу табличка, которая к утру переписывает себя.</translation>
+    </message>
+    <message>
+        <location filename="../app/encountersdialog.cpp" line="512"/>
         <source>Destructive events</source>
         <translation>Разрушительные события</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="507"/>
+        <location filename="../app/encountersdialog.cpp" line="513"/>
         <source>The Gas Cylinder</source>
         <translation>Газовый баллон</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="508"/>
+        <location filename="../app/encountersdialog.cpp" line="514"/>
         <source>One window of a high-rise hisses quietly - the stairwell smells of gas. The glass turns into a primed cylinder, and the window blows out.</source>
         <translation>Одно окно высотки тихо шипит — в подъезде пахнет газом. Стекло превращается в заряженный баллон, и окно выносит.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="510"/>
+        <location filename="../app/encountersdialog.cpp" line="516"/>
         <source>Day 14:00-22:00, one roll a night: the smell reaches twenty blocks around the hissing window; four seconds later the cylinder goes off inside the glass, and within three minutes the morning glazier gives the frame its window back.</source>
         <translation>День 14:00–22:00, один бросок за ночь: запах расходится на двадцать блоков вокруг шипящего окна; через четыре секунды баллон детонирует внутри стекла, и в течение трёх минут утренний стекляр возвращает раме окно.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="515"/>
+        <location filename="../app/encountersdialog.cpp" line="521"/>
         <source>Call 01</source>
         <translation>Звоните 01</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="516"/>
+        <location filename="../app/encountersdialog.cpp" line="522"/>
         <source>An alarm bell and smoke over a private roof, and thirty cases out of a hundred the ridge really catches - the firemen are on their way.</source>
         <translation>Тревожный звонок и дым над крышей частного дома — и в тридцати случаях из ста конёк действительно загорается: пожарные уже едут.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="518"/>
+        <location filename="../app/encountersdialog.cpp" line="524"/>
         <source>Day 13:00-23:00, one roll a night: the bell and the smell of smoke reach thirty blocks; where the fire still stands two minutes later, the ridge goes back under the extinguisher.</source>
         <translation>День 13:00–23:00, один бросок за ночь: звонок и запах дыма на тридцать блоков; где огонь всё ещё стоит через две минуты, конёк возвращается под огнетушителем.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="522"/>
+        <location filename="../app/encountersdialog.cpp" line="528"/>
         <source>The Fire Deer</source>
         <translation>Огненный олень</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="523"/>
-        <source>Heat and hoofbeats in a dense forest - three beats, a flash, and the crowns along the grove's rim light up at once. The deer is gone; the fire walks the forest after it.</source>
+        <location filename="../app/encountersdialog.cpp" line="529"/>
+        <source>Heat and hoofbeats in a dense forest - three beats, a flash, and the crowns along the grove&apos;s rim light up at once. The deer is gone; the fire walks the forest after it.</source>
         <translation>Жар и топот копыт в плотном лесу — три удара, вспышка, и кроны по краю рощы загораются разом. Олень ушёл; огонь бродит по лесу следом за ним.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="526"/>
+        <location filename="../app/encountersdialog.cpp" line="532"/>
         <source>Day 14:00-23:00, one roll a night: the hoofbeats and flame particles walk thirty blocks around a clearing, then thunder - and the crowns of the hundred-block ring turn to fire, the trees inside the ring standing until the fire reaches them itself. The foresters of the pack replant the burning crowns before dawn.</source>
         <translation>День 14:00–23:00, один бросок за ночь: топот копыт и искры пламени ходят на тридцать блоков вокруг поляны, затем удар грома — и кроны стометрового кольца встают в огне, а деревья внутри него стоят, пока огонь сам до них не дойдёт. Лесники датапака возвращают горящие кроны обратно до рассвета.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="533"/>
+        <location filename="../app/encountersdialog.cpp" line="538"/>
         <source>The Bat Swarm</source>
         <translation>Туча нетопырей</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="534"/>
+        <location filename="../app/encountersdialog.cpp" line="539"/>
         <source>A screech over the head - and six to twelve phantoms wheel up in the night sky above you. The swarm dives, but this is a scare, not a sentence: whoever gets too close bursts into dust in mid-dive.</source>
         <translation>Над головой визг — и в ночном небе встаёт от шести до двенадцати фантомов. Туча бросается вниз, но это испуг с жалом, а не расправа: подлетевший вплотную разваливается в пыль прямо на пикировании.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="537"/>
+        <location filename="../app/encountersdialog.cpp" line="542"/>
         <source>Night 19:00-06:00, about 2% per cycle: over a random player under the open sky six to twelve phantoms spawn and swoop. One within five blocks of the player pops a second later - some reach the victim, others die a couple of blocks short; the stragglers scatter within four minutes.</source>
         <translation>Ночь 19:00–06:00, ~2% за цикл: над случайным игроком под открытым небом появляются шесть-двенадцать фантомов и пикируют. Фантом в пяти блоках от игрока лопается через секунду — одним повезёт ударить, другие погибнут в паре блоков от цели; уцелевшие разлетаются в течение четырёх минут.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="589"/>
+        <location filename="../app/encountersdialog.cpp" line="605"/>
         <source>Click to read</source>
-        <translation type="unfinished">Кликните, чтобы прочесть</translation>
+        <translation>Кликните, чтобы прочесть</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="666"/>
+        <location filename="../app/encountersdialog.cpp" line="682"/>
         <source>City events</source>
         <translation>События в городе</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="675"/>
+        <location filename="../app/encountersdialog.cpp" line="691"/>
         <source>Random encounters over the exported world. The checked events ride into the world as the &quot;osmc_enc&quot; datapack; the unchecked ones are not written at all. The same list is on the command line: --encounters --encounters-off &lt;id&gt;,&lt;id&gt;…</source>
         <translation>Случайные встречи поверх экспортированного мира. Отмеченные события уезжают в мир датапаком «osmc_enc»; неотмеченные не пишутся вовсе. Тот же список в командной строке: --encounters --encounters-off &lt;id&gt;,&lt;id&gt;…</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="725"/>
+        <location filename="../app/encountersdialog.cpp" line="741"/>
         <source>Select an event on the left.</source>
         <translation>Выберите событие слева.</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="738"/>
+        <location filename="../app/encountersdialog.cpp" line="754"/>
         <source>All on</source>
         <translation>Включить все</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="739"/>
+        <location filename="../app/encountersdialog.cpp" line="755"/>
         <source>All off</source>
         <translation>Выключить все</translation>
     </message>
@@ -2785,18 +2805,18 @@ It loads automatically when the data is ready.</source>
     <message>
         <location filename="../app/tmcrun.cpp" line="232"/>
         <location filename="../app/tmcrun.cpp" line="394"/>
-        <location filename="../export/exportrun.cpp" line="491"/>
-        <location filename="../export/exportrun.cpp" line="729"/>
-        <location filename="../export/exportrun.cpp" line="782"/>
-        <location filename="../export/exportrun.cpp" line="974"/>
-        <location filename="../export/exportrun.cpp" line="2247"/>
-        <location filename="../export/exportrun.cpp" line="6230"/>
-        <location filename="../export/exportrun.cpp" line="7517"/>
-        <location filename="../export/exportrun.cpp" line="9921"/>
-        <location filename="../export/exportrun.cpp" line="12797"/>
-        <location filename="../export/exportrun.cpp" line="13042"/>
-        <location filename="../export/exportrun.cpp" line="14072"/>
-        <location filename="../export/exportrun.cpp" line="14340"/>
+        <location filename="../export/exportrun.cpp" line="492"/>
+        <location filename="../export/exportrun.cpp" line="730"/>
+        <location filename="../export/exportrun.cpp" line="783"/>
+        <location filename="../export/exportrun.cpp" line="975"/>
+        <location filename="../export/exportrun.cpp" line="2469"/>
+        <location filename="../export/exportrun.cpp" line="6469"/>
+        <location filename="../export/exportrun.cpp" line="7774"/>
+        <location filename="../export/exportrun.cpp" line="10180"/>
+        <location filename="../export/exportrun.cpp" line="13063"/>
+        <location filename="../export/exportrun.cpp" line="13308"/>
+        <location filename="../export/exportrun.cpp" line="14338"/>
+        <location filename="../export/exportrun.cpp" line="14606"/>
         <source>Export cancelled.</source>
         <translation>Экспорт отменён.</translation>
     </message>
@@ -2911,329 +2931,334 @@ Unpack the archive into the saves folder and open the world in Minecraft %7%8.
         <translation>Пещерные шаблоны: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12338"/>
+        <location filename="../export/exportrun.cpp" line="12604"/>
         <source>lair_structures.bin not found (put it next to cave_templates.bin; searched in: %1)</source>
         <translation>не найден lair_structures.bin (положите рядом с cave_templates.bin; искал в: %1)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12342"/>
+        <location filename="../export/exportrun.cpp" line="12608"/>
         <source>lair_structures.bin is damaged</source>
         <translation>lair_structures.bin повреждён</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12346"/>
+        <location filename="../export/exportrun.cpp" line="12612"/>
         <source>caves must be enabled together with the normal surroundings (a noise world)</source>
         <translation>нужны включённые пещеры и обычное окружение (noise-мир)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12422"/>
+        <location filename="../export/exportrun.cpp" line="12688"/>
         <source>Nothing to export: all meshes are empty.</source>
         <translation>Нечего экспортировать: все меши пусты.</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="14637"/>
+        <location filename="../export/exportrun.cpp" line="14903"/>
         <source>; zebra on the roads: crossings %1 of %2 (cells %3)</source>
         <translation>; зебра на дорогах: переходов %1 из %2 (клеток %3)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="14714"/>
+        <location filename="../export/exportrun.cpp" line="14980"/>
         <source>Could not voxelize a single object (empty or too huge meshes).</source>
         <translation>Не удалось вокселизировать ни один объект (пустые или слишком огромные меши).</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8142"/>
+        <location filename="../export/exportrun.cpp" line="8399"/>
         <source>%1Pale Garden: there is no suitable vegetation in the data — an empty site of %2×%2 chunks was allocated (chunks %3…%4 along X, %5…%6 along Z, gap to the data %7 chunks)</source>
         <translation>%1лес скрипунов: в данных нет подходящей растительности — выделена пустая площадка %2×%2 чанков (чанки %3…%4 по X, %5…%6 по Z, зазор до данных %7 чанк.)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="3914"/>
+        <location filename="../export/exportrun.cpp" line="4136"/>
         <source>; benches along park paths: %1</source>
         <translation>; скамейки вдоль парковых дорожек: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="4504"/>
-        <location filename="../export/exportrun.cpp" line="4510"/>
+        <location filename="../export/exportrun.cpp" line="4726"/>
+        <location filename="../export/exportrun.cpp" line="4732"/>
         <source>; landmark %1 skipped: %2</source>
         <translation>; модель %1 пропущена: %2</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="4565"/>
+        <location filename="../export/exportrun.cpp" line="4787"/>
         <source>; landmark models: %1 (buildings razed: %2)</source>
         <translation>; моделей достопримечательностей: %1 (зданий снесено: %2)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="4566"/>
+        <location filename="../export/exportrun.cpp" line="4788"/>
         <source>; landmark models: %1</source>
         <translation>; моделей достопримечательностей: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="7112"/>
+        <location filename="../export/exportrun.cpp" line="7161"/>
+        <source>; cemetery: %1 jack o&apos;lanterns, %2 carved pumpkins</source>
+        <translation>; кладбище: %1 светильников Джека, %2 резных тыкв</translation>
+    </message>
+    <message>
+        <location filename="../export/exportrun.cpp" line="7369"/>
         <source>; single trees on the empty lands: %1 (greenery zones: %2)</source>
         <translation>; одиночных деревьев на пустых землях: %1 (зон озеленения: %2)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="7326"/>
+        <location filename="../export/exportrun.cpp" line="7583"/>
         <source>; household pets: %1</source>
         <translation>; домашние животные: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8321"/>
+        <location filename="../export/exportrun.cpp" line="8578"/>
         <source>; fields and grass extended to the chunk edge on the export border: %1 chunks</source>
         <translation>; поля и трава продлены до края чанка на границе экспорта: %1 чанков</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8323"/>
+        <location filename="../export/exportrun.cpp" line="8580"/>
         <source>; forest extended to the chunk edge on the export border: %1 chunks</source>
         <translation>; лес продлён до края чанка на границе экспорта: %1 чанков</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8531"/>
+        <location filename="../export/exportrun.cpp" line="8788"/>
         <source>%1Pale Garden: there is no forest near the given chunk</source>
         <translation>%1лес скрипунов: рядом с заданным чанком леса нет</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8558"/>
+        <location filename="../export/exportrun.cpp" line="8815"/>
         <source>%1Pale Garden: meadow vegetation was chosen (%2 m², more than twice the best forest with height — %3 m²)</source>
         <translation>%1лес скрипунов: выбрана луговая растительность (%2 м², более чем вдвое больше лучшего леса с высотой — %3 м²)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8592"/>
+        <location filename="../export/exportrun.cpp" line="8849"/>
         <source>%1Pale Garden: %2 m², center x=%3 z=%4 (chunk %5 %6), bounds x %7…%8, z %9…%10</source>
         <translation>%1лес скрипунов: %2 м², центр x=%3 z=%4 (чанк %5 %6), границы x %7…%8, z %9…%10</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8595"/>
+        <location filename="../export/exportrun.cpp" line="8852"/>
         <source>, zone x %1…%2, z %3…%4</source>
         <translation>, зона x %1…%2, z %3…%4</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8603"/>
+        <location filename="../export/exportrun.cpp" line="8860"/>
         <source>%1Pale Garden: no suitable forest</source>
         <translation>%1лес скрипунов: подходящего леса нет</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8790"/>
+        <location filename="../export/exportrun.cpp" line="9047"/>
         <source>; forest mansion: 1 of %1 kept</source>
         <translation>; лесной особняк: оставлен 1 из %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8847"/>
+        <location filename="../export/exportrun.cpp" line="9106"/>
         <source>; Pale Garden: pale_garden.bin was not found next to cave_templates.bin — a procedural forest without the donor terrain</source>
         <translation>; лес скрипунов: pale_garden.bin не найден рядом с cave_templates.bin — процедурный лес без донорного рельефа</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="8919"/>
+        <location filename="../export/exportrun.cpp" line="9178"/>
         <source>; terrain in forests: %1 columns</source>
         <translation>; рельеф в лесах: %1 колонок</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9099"/>
+        <location filename="../export/exportrun.cpp" line="9358"/>
         <source>; forest mansion (cut out of the game world) placed: center x=%1 z=%2 (chunk %3 %4)</source>
         <translation>; лесной особняк (вырезан из мира игры) поставлен: центр x=%1 z=%2 (чанк %3 %4)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9102"/>
+        <location filename="../export/exportrun.cpp" line="9361"/>
         <source>; forest mansion: no place was found in the Pale Garden</source>
         <translation>; лесной особняк: в лесу скрипунов не нашлось места</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9138"/>
+        <location filename="../export/exportrun.cpp" line="9397"/>
         <source>; bandit outposts: %1, abandoned camps: %2, small ruins: %3</source>
         <translation>; аванпосты бандитов: %1, заброшенные лагеря: %2, мелкие руины: %3</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9331"/>
+        <location filename="../export/exportrun.cpp" line="9590"/>
         <source>; terrain of the empty lands: %1 cells</source>
         <translation>; рельеф пустых земель: %1 клеток</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9332"/>
+        <location filename="../export/exportrun.cpp" line="9591"/>
         <source>; dunes of the forced sand: %1 cells</source>
         <translation>; барханы принудительного песка: %1 ячеек</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="10994"/>
+        <location filename="../export/exportrun.cpp" line="11260"/>
         <source>; elevated roads: %1 deck cells, %2 tunnel cells, %3 portal cells, %4 piers, %5 tunnel lamps, %6 parapets, %7 lifted approach cells, %8 straight bore cells</source>
         <translation>; эстакады и тоннели: %1 клеток настила, %2 клеток тоннеля, %3 клеток порталов, %4 опор, %5 ламп в тоннелях, %6 парапетов, %7 подъёмных клеток подходов, %8 клеток прямого прохода</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="13014"/>
+        <location filename="../export/exportrun.cpp" line="13280"/>
         <source>; houses straightened to the axes: %1 (kept off other buildings: %2)</source>
         <translation>; домов выровнено по осям: %1 (отступов от других зданий: %2)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="14090"/>
+        <location filename="../export/exportrun.cpp" line="14356"/>
         <source>; private houses: %1 brick (%2 with a mansard floor), %3 log</source>
         <translation>; частных домов: %1 кирпичных (%2 с мансардным этажом), %3 бревенчатых</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="14501"/>
+        <location filename="../export/exportrun.cpp" line="14767"/>
         <source>; road width trimmed near buildings and fences: %1 sections, cells under buildings removed: %2</source>
         <translation>; ширина дорог уменьшена у зданий и заборов: %1 участков, клеток под зданиями убрано: %2</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9211"/>
+        <location filename="../export/exportrun.cpp" line="9470"/>
         <source>; quarries: %1 columns of the stepped excavation</source>
         <translation>; карьеры: %1 колонок ступенчатой выемки</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9212"/>
+        <location filename="../export/exportrun.cpp" line="9471"/>
         <source>; spoil heaps: %1 columns of the mound</source>
         <translation>; терриконы: %1 колонок насыпи</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9362"/>
+        <location filename="../export/exportrun.cpp" line="9621"/>
         <source>; climate zone: %1</source>
         <translation>; климатическая зона: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="9554"/>
+        <location filename="../export/exportrun.cpp" line="9813"/>
         <source>; road columns moved onto the relief: %1</source>
         <translation>; колонок дорог перенесено на рельеф: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11028"/>
+        <location filename="../export/exportrun.cpp" line="11294"/>
         <source>; bridge columns over water (roads and railways): %1</source>
         <translation>; колонок мостов над водой (дороги и железные дороги): %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11101"/>
+        <location filename="../export/exportrun.cpp" line="11367"/>
         <source>; mansion inhabitants: %1</source>
         <translation>; обитателей особняка: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11116"/>
+        <location filename="../export/exportrun.cpp" line="11382"/>
         <source>; outpost and camp blocks: %1</source>
         <translation>; блоков аванпостов и лагерей: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11208"/>
+        <location filename="../export/exportrun.cpp" line="11474"/>
         <source>; shipwrecks in big water bodies: %1 (on the bottom %2, on the water %3)</source>
         <translation>; кораблекрушения в больших водоёмах: %1 (на дне %2, на воде %3)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11237"/>
+        <location filename="../export/exportrun.cpp" line="11503"/>
         <source>; seaweed: kelp %1, seagrass %2 columns</source>
         <translation>; водоросли: ламинария %1, морская трава %2 колонок</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="11305"/>
+        <location filename="../export/exportrun.cpp" line="11571"/>
         <source>; terrain and trees of the real Pale Garden: %1 blocks</source>
         <translation>; рельеф и деревья настоящего бледного сада: %1 блоков</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12117"/>
+        <location filename="../export/exportrun.cpp" line="12383"/>
         <source>; subway: %1 tunnels, %2 rails (%3 electrified), %4 lamps</source>
         <translation>; метро: тоннелей %1, рельсов %2 (электрофицировано %3), светильников %4</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12243"/>
+        <location filename="../export/exportrun.cpp" line="12509"/>
         <source>; secret rooms in the metro: %1</source>
         <translation>; секретные комнаты в метро: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="12280"/>
+        <location filename="../export/exportrun.cpp" line="12546"/>
         <source>; station halls: %1</source>
         <translation>; залы вокзалов: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="6447"/>
+        <location filename="../export/exportrun.cpp" line="6689"/>
         <source>; creaking hearts: %1 (extra removed %2, added %3)</source>
         <translation>; сердец скрипунов: %1 (убрано лишних %2, добавлено %3)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="7273"/>
+        <location filename="../export/exportrun.cpp" line="7530"/>
         <source>; animals in forests: %1</source>
         <translation>; зверей в лесах: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="7416"/>
+        <location filename="../export/exportrun.cpp" line="7673"/>
         <source>; aquatic fauna: %1</source>
         <translation>; водная фауна: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="3771"/>
+        <location filename="../export/exportrun.cpp" line="3993"/>
         <source>; equipment on sports grounds: %1 items</source>
         <translation>; снаряжение на спортивных площадках: %1 предметов</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5790"/>
+        <location filename="../export/exportrun.cpp" line="6029"/>
         <source>churches: %1, with a maze: %2</source>
         <translation>церквей: %1, с лабиринтом: %2</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5866"/>
+        <location filename="../export/exportrun.cpp" line="6105"/>
         <source>; %1 — hatch under the chest x=%2 z=%3 (the building nearest to the point on the map)</source>
         <translation>; %1 — люк под сундуком x=%2 z=%3 (здание, ближайшее к точке на карте)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5868"/>
+        <location filename="../export/exportrun.cpp" line="6107"/>
         <source>; %1 — hatch under the chest x=%2 z=%3 (laboratory under a research building or a school, a spare entrance)</source>
         <translation>; %1 — люк под сундуком x=%2 z=%3 (лаборатория под научным зданием или школой, запасной вход)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5870"/>
+        <location filename="../export/exportrun.cpp" line="6109"/>
         <source>; %1 — hatch under the chest x=%2 z=%3 (church #%4 of %5 by size)</source>
         <translation>; %1 — люк под сундуком x=%2 z=%3 (церковь №%4 из %5 по размеру)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5906"/>
+        <location filename="../export/exportrun.cpp" line="6145"/>
         <source>; no church with a maze in chunk (%1, %2)</source>
         <translation>; в чанке (%1, %2) нет церкви с лабиринтом</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5933"/>
+        <location filename="../export/exportrun.cpp" line="6172"/>
         <source>; %1: no church with a maze in chunk (%2, %3)</source>
         <translation>; %1: в чанке (%2, %3) нет церкви с лабиринтом</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5960"/>
+        <location filename="../export/exportrun.cpp" line="6199"/>
         <source>; ancient_city — the point on the map is too close to the stronghold: the entrances would get in each other&apos;s way</source>
         <translation>; ancient_city — точка на карте слишком близко к стронгхолду: входы мешали бы друг другу</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5979"/>
+        <location filename="../export/exportrun.cpp" line="6218"/>
         <source>; the entrances cannot be placed in the given buildings — choosing automatically</source>
         <translation>; входы не удаётся разместить в заданных зданиях — выбираю автоматически</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="5987"/>
+        <location filename="../export/exportrun.cpp" line="6226"/>
         <source>; both entrances cannot be placed in the given churches (too few chunks around or the shafts interfere with each other) — choosing automatically</source>
         <translation>; в заданных церквях оба входа не разместить (мало чанков вокруг или шахты мешают друг другу) — выбираю автоматически</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="6005"/>
+        <location filename="../export/exportrun.cpp" line="6244"/>
         <source>; stronghold — no suitable church was found</source>
         <translation>; стронгхолд — не нашлось подходящей церкви</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="6035"/>
+        <location filename="../export/exportrun.cpp" line="6274"/>
         <source>; ancient_city — neither a suitable church, nor a research building, nor a school with a laboratory was found (the export edge or the shafts interfere with each other)</source>
         <translation>; ancient_city — не нашлось ни подходящей церкви, ни научного здания, ни школы с лабораторией (край экспорта или шахты мешают друг другу)</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="551"/>
+        <location filename="../export/exportrun.cpp" line="552"/>
         <source>chunks added so that the buildings and lakes on the boundary stay whole: %1</source>
         <translation>чанков добавлено, чтобы здания и озёра на границе остались целыми: %1</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="554"/>
+        <location filename="../export/exportrun.cpp" line="555"/>
         <source>polygon boundary: %1 of %2 chunks written</source>
         <translation>граница-многоугольник: записано %1 из %2 чанков</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="1021"/>
+        <location filename="../export/exportrun.cpp" line="1022"/>
         <source>The scene is too big for a save zip archive (%1 region files, ~%2 MB). Export a smaller area.</source>
         <translation>Сцена слишком велика для zip-архива сохранений (%1 region-файлов, ~%2 МБ). Экспортируйте меньшую область.</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="1006"/>
-        <location filename="../export/exportrun.cpp" line="1035"/>
+        <location filename="../export/exportrun.cpp" line="1007"/>
+        <location filename="../export/exportrun.cpp" line="1036"/>
         <source>Could not write the file %1: %2</source>
         <translation>Не удалось записать файл %1: %2</translation>
     </message>
     <message>
-        <location filename="../export/exportrun.cpp" line="1040"/>
+        <location filename="../export/exportrun.cpp" line="1041"/>
         <source>The file %1 was not written completely (quota/disk?).</source>
         <translation>Файл %1 записан не полностью (квота/диск?).</translation>
     </message>
@@ -3691,7 +3716,7 @@ Unpack the archive into the saves folder and open the world in Minecraft %7%8.
         <translation>%1: неизвестный файл слоя проигнорирован (список слоёв фиксирован)</translation>
     </message>
     <message>
-        <location filename="../app/encountersdialog.cpp" line="758"/>
+        <location filename="../app/encountersdialog.cpp" line="774"/>
         <source>Select an event on the left.</source>
         <translation>Выберите событие слева.</translation>
     </message>

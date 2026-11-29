@@ -82,14 +82,30 @@ struct EncPack
                                         // the standing cell before the seat (bench_otherworld);
                                         // a stairwell: cells[0] and [1] are the door's lower
                                         // and upper lining cells (floor_half); a lawn: the bare grass cells of the mown walk,
-                                        // the mower troddens them one stripe per night (mower)
+                                        // the mower troddens them one stripe per night (mower); a camp: the one campfire cell; a
+                                        // bridge: up to six deck-edge cells for the flower pots, the first three baked as pots
+                                        // already (bridge_offerings); a lake: the lantern cells of the light path along the
+                                        // lake bottom (lake_lightpath); a metro sign: the first open
+                                         // cell of the DUG tunnel, its neighbour for the turn and the
+                                         // far end of the line (warning_sign)
         int idx = -1;                   // the place number of this prop inside its kind, set by
                                         // capProps(): the marker entity carries it as the osmc.p<j>
                                         // tag and the generated dispatch matches the same number
     };
     //! The marker tag of a kind ("osmc.klamp"...): the tag the radius searches select by. One list
     //! shared by capProps (the markers) and build (the dispatch), so the two can never disagree
-    static const char* const kKindTag[20];
+    static const char* const kKindTag[24];
+    //! One BUILT bus-stop shelter as a teleport station (the stop network, docs/city-encounters.md).
+    //! x,y,z is the open node cell in front of the shelter where the rider steps out; bx,by,bz is
+    //! the shelter's open center where the menu button (26.x "interaction") or the ticket clerk
+    //! (1.21.x villager) stands; name is the stop's own name from the map (NAME column), empty —
+    //! the menu numbers the stop instead
+    struct TpStop
+    {
+        int x = 0, y = 0, z = 0;
+        int bx = 0, by = 0, bz = 0;
+        QString name;
+    };
     //! Thins the collected places down to the pack's caps BEFORE the world writes the markers: the
     //! survivors of the needCells rules are taken by a uniform stride (a city keeps places spread
     //! over all of it, not only the first blocks built), and every survivor is numbered inside its
@@ -98,7 +114,8 @@ struct EncPack
     enum { kEpLamp = 0, kEpBusStop = 1, kEpPlayground = 2, kEpChalk = 3, kEpJack = 4,
            kEpCross = 5, kEpWindows = 6, kEpScarecrow = 7, kEpGrave = 8, kEpBell = 9, kEpSchool = 10,
            kEpCar = 11, kEpLurker = 12, kEpFountain = 13, kEpMetro = 14, kEpBench = 15, kEpHalf = 16, kEpMow = 17,
-           kEpRoof = 18, kEpDeer = 19 };
+           kEpRoof = 18, kEpDeer = 19, kEpCamp = 20, kEpBridge = 21, kEpLake = 22,
+           kEpSign = 23 };
     enum { kLightMast = 0,               // an OSM lighting mast: glowstone lights on a calcite stand
            kLightHanging = 1,            // a street lamp post: a lantern hanging under the wing
            kLightStanding = 2 };         // a park path post: a lantern on top of the stand
@@ -111,7 +128,7 @@ struct EncPack
     //! russian: the export ran with the ru UI language, so the pack's player-visible lines (tellraw,
     //! titles, the book) speak Russian; false - they stay English (export/encounters_ru.h)
     static void build(const AddFn& add, const QSet<QString>& off, const QVector<Prop>& props,
-                      const QVector<int>& bookCell, bool legacy121,
+                      const QVector<TpStop>& tpStops, const QVector<int>& bookCell, bool legacy121,
                       bool russian = false);
 };
 

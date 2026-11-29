@@ -204,6 +204,7 @@ struct EncMarker
 {
     int x = 0, y = 0, z = 0;
     QStringList tags;
+    bool click = false;   // an "interaction" click box (the bus-stop menu button) instead of a plain marker
 };
 
 struct WaterBodyRec                       // a water body for the aquatic fauna (recorded by the Water branch of the dispatcher)

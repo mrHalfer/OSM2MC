@@ -1990,14 +1990,15 @@
    "as": "square:3"
   },
   {
-   "note": "A bus stop (highway=bus_stop) — a small shelter-booth with 3 walls and a roof, open on the road side (see 3.575)",
+   "note": "A bus stop (highway=bus_stop) — a small shelter-booth with 3 walls and a roof, open on the road side (see 3.575); NAME is the stop's own name from the map (the stop-teleport menu reads it, docs/city-encounters.md)",
    "from": "points",
    "layer": "rdcpnt",
    "when": {
     "highway": "bus_stop"
    },
    "fields": {
-    "CODE": "62211000"
+    "CODE": "62211000",
+    "NAME": "{name}"
    },
    "as": "square:5"
   },

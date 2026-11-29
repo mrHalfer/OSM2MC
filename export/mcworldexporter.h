@@ -195,6 +195,7 @@ public:
         //! metadata, only the random-encounter site registry (docs/city-encounters.md) reads them.
         QString layer;
         QString siteName;
+        QString osmName;    //!< the object's own name from the map (the NAME column), empty — none
         //! For Spot — the model number of the code in the rules catalog (1 statue, 2 stele, 3 fountain, 4 tower, 5 composter).
         int model = 0;
         //! For Building — the LIFT column == 1: walls 1 block thick instead of 2 (a request

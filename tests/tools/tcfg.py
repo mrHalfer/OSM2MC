@@ -14,7 +14,8 @@ WORLDS = os.path.join(TESTS, 'worlds')            # generated worlds (zip) and u
 DATA = os.path.join(TESTS, 'data')
 BUILD = os.path.join(TESTS, 'build')                # harness artifacts (exe, obj)
 SERVERS = os.path.join(TESTS, 'servers')
-SERVER_DIR = {'26': os.path.join(SERVERS, 'mc26'), '121': os.path.join(SERVERS, 'mc121')}
+SERVER_DIR = {'26': os.path.join(SERVERS, 'mc26'), '121': os.path.join(SERVERS, 'mc121'),
+              '1210': os.path.join(SERVERS, 'mc1210')}   # vanilla 1.21.0: the strictest game of the 1.21.x family
 
 def _local():
     try:
@@ -46,6 +47,8 @@ def find_java():
 
 
 JAVA = find_java()
+# the vanilla 1.21.0 server needs Java 21; an older machine JRE for it (a newer one runs it too)
+JAVA1210 = _setting('JAVA1210') or JAVA
 os.makedirs(WORLDS, exist_ok=True)
 
 

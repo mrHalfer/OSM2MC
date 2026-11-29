@@ -16,6 +16,11 @@ inline QByteArray translate(const QByteArray& in)
     static const char* const kPairs[][2] = {
         // actionbar/chat voices of the events, the dread tiers, the ninth-and-a-half floor
         { "314: her office door stands open", "314: её кабинет открыт" },
+        { "Bus stops", "Автобусные остановки" },
+        { "Close", "Закрыть" },
+        { "Ticket clerk", "Кассир" },
+        { "one emerald", "один изумруд" },
+        { "You need one emerald for the ride", "Для поездки нужен один изумруд" },
         { "I did not ride. thank you anyway", "я не поехал. всё равно спасибо" },
         { "a bell answered somewhere - the city listens to its towers",
           "где-то отозвался колокол — город слушает свои башни" },
@@ -29,7 +34,9 @@ inline QByteArray translate(const QByteArray& in)
         { "a rumble in the tunnel — the last train tonight", "гул в туннеле — последний поезд сегодня" },
         { "a spotlight stands over one empty chair", "прожектор светит на один пустой стул" },
         { "a warm hand - the night is less sure of itself", "тёплая рука — ночь стала менее уверенной в себе" },
+        { "do not go into the tunnel", "не ходи в тоннель" },
         { "he was already behind you, and then he was not", "он уже был сзади, а потом его не стало" },
+        { "i told you so", "я же сказала" },
         { "motor oil smell — from beyond the quarter, from the dark lot",
           "запах машинного масла — из-за квартала, с тёмной стоянки" },
         { "route 13 rushes past a stop that never had it",
@@ -40,6 +47,7 @@ inline QByteArray translate(const QByteArray& in)
           "что-то под полом перестало копать и начало слушать" },
         { "somewhere down the tunnel wheels begin to turn", "где-то в туннеле трогаются колёса" },
         { "somewhere under the bowl the stone begins to drink", "где-то под чашей камень начинает пить" },
+        { "spoon", "Ложка" },
         { "the air here holds no sound", "воздух здесь не держит звука" },
         { "the alley of the graveyard fills with cold blue light",
           "аллейка кладбища наполнилась холодным синим светом" },
@@ -135,6 +143,16 @@ inline QByteArray translate(const QByteArray& in)
     static const QByteArray kEsc = QByteArrayLiteral("\\\"");
     for (size_t i = 0; i < sizeof(kPairs) / sizeof(kPairs[0]); ++i)
         out.replace(kEsc + kPairs[i][0] + kEsc, kEsc + kPairs[i][1] + kEsc);
+    // the legacy (1.21.x) book pages double their line-break backslashes (the 1.21.0 command parser
+    // rejects a \n escape inside a quoted string), so the same payloads also exist in \\n spelling
+    static const QByteArray kN1 = QByteArrayLiteral("\\n"), kN2 = QByteArrayLiteral("\\\\n");
+    for (size_t i = 0; i < sizeof(kPairs) / sizeof(kPairs[0]); ++i)
+    {
+        QByteArray eng = kPairs[i][0], rus = kPairs[i][1];
+        if (!eng.contains(kN1))
+            continue;
+        out.replace(kEsc + eng.replace(kN1, kN2) + kEsc, kEsc + rus.replace(kN1, kN2) + kEsc);
+    }
     return out;
 }
 

@@ -591,9 +591,11 @@ QByteArray buildChunkNbt(int chunkX, int chunkZ, const QHash<int, QVector<quint1
             w.beginList("palette", Nbt::String, usedVals.size());
             for (int vv : usedVals)
             {
-                // legacy (1.21.x): no dappled_forest (it is flower_forest there); the swamp name is the same in both formats
+                // legacy (1.21.x): no dappled_forest (it is flower_forest there), no pale_garden either
+                // (it is 1.21.4+ — the pale cells wear the zone's ordinary forest); swamp names match
                 QString nm = QLatin1String(kBiomeNames[vv]);
                 if (legacy && vv == 5) nm = QStringLiteral("minecraft:flower_forest");
+                if (legacy && vv == 1) nm = QLatin1String(kBiomeNames[3]);
                 w.writeStringElem(nm);
             }
             if (usedVals.size() > 1)
@@ -631,9 +633,10 @@ QByteArray buildChunkNbt(int chunkX, int chunkZ, const QHash<int, QVector<quint1
     // the kind of flower lives only in the pot's BE. We write the key variants of all format generations —
     // the server ignores unknown ones: "display"{id} (1.20.5+), "DisplayBlock"{Name} (<=1.20.4),
     // a string "flower" (our spare one; which one took root is decided by a `data get block` probe).
-    if (!heartsHere.isEmpty())
+    if (!heartsHere.isEmpty() && !legacy)
     {   // a "creaking heart": without a scheduled tick a block lifted from disk stays dormant and creakings do not appear —
-        // a tick on the next game tick makes the heart recompute its state (awake at night) and start spawning
+        // a tick on the next game tick makes the heart recompute its state (awake at night) and start spawning.
+        // In 1.21.x the heart cell is an ordinary oak log (the block does not exist there), so no tick
         w.beginList("block_ticks", Nbt::Compound, heartsHere.size());
         for (const QPoint3& hp : heartsHere)
         {
@@ -677,7 +680,7 @@ QByteArray buildChunkNbt(int chunkX, int chunkZ, const QHash<int, QVector<quint1
             caveBes.append(b);
         }
     caveBes += extraBes;                                  // the chests of outposts and camps
-    const int beN = chestsHere.size() + spawnersHere.size() + caveBes.size() + signsHere.size() + bellsHere.size() + bannersHere.size() + heartsHere.size();   // paintings are entities, not BEs
+    const int beN = chestsHere.size() + spawnersHere.size() + caveBes.size() + signsHere.size() + bellsHere.size() + bannersHere.size() + (legacy ? 0 : heartsHere.size());   // paintings are entities, not BEs; in 1.21.x the heart is an oak log
     if (beN > 0)
     {
         w.beginList("block_entities", Nbt::Compound, beN);
@@ -727,17 +730,33 @@ QByteArray buildChunkNbt(int chunkX, int chunkZ, const QHash<int, QVector<quint1
                 w.writeInt("count", 1);
                 w.beginCompound("components");
                 w.beginCompound("minecraft:written_book_content");
-                w.beginCompound("title");
-                w.writeString("raw", QString::fromUtf8(bk.title));
-                w.endCompound();
-                w.writeString("author", QString::fromUtf8(cs.lectern >= 2000 ? "the city"
-                                                        : cs.lectern >= 1000 ? "Кафедра физики" : "Настоятель"));
-                w.beginList("pages", Nbt::Compound, 2);
-                for (const char* pg : { bk.page1, bk.page2 })
+                const QString bkAuthor = QString::fromUtf8(cs.lectern >= 2000 ? "the city"
+                                                          : cs.lectern >= 1000 ? "Кафедра физики" : "Настоятель");
+                if (legacy)
+                {   // legacy (1.21.x): title and author are plain strings, pages are strings, each one a
+                    // JSON component {"text":"…"} like the sign lines above — 1.21.0 does not know the
+                    // unified {raw} compound and replaces the whole book with air (a user report); the
+                    // \n pairs inside the pages ARE the JSON line-break escapes already, the pages hold
+                    // no other JSON specials (checked over kBooks/kSciBooks/kRulesBook)
+                    w.writeString("title", QString::fromUtf8(bk.title));
+                    w.writeString("author", bkAuthor);
+                    w.beginList("pages", Nbt::String, 2);
+                    w.writeStringElem(QStringLiteral("{\"text\":\"%1\"}").arg(QString::fromUtf8(bk.page1)));
+                    w.writeStringElem(QStringLiteral("{\"text\":\"%1\"}").arg(QString::fromUtf8(bk.page2)));
+                }
+                else
                 {
-                    w.beginCompound(nullptr);
-                    w.writeString("raw", QString::fromUtf8(pg));
+                    w.beginCompound("title");
+                    w.writeString("raw", QString::fromUtf8(bk.title));
                     w.endCompound();
+                    w.writeString("author", bkAuthor);
+                    w.beginList("pages", Nbt::Compound, 2);
+                    for (const char* pg : { bk.page1, bk.page2 })
+                    {
+                        w.beginCompound(nullptr);
+                        w.writeString("raw", QString::fromUtf8(pg));
+                        w.endCompound();
+                    }
                 }
                 w.endCompound();                              // written_book_content
                 w.endCompound();                              // components
@@ -800,9 +819,10 @@ QByteArray buildChunkNbt(int chunkX, int chunkZ, const QHash<int, QVector<quint1
             }
             w.endCompound();
         }
-        for (const QPoint3& hp : heartsHere)
+        for (const QPoint3& hp : (legacy ? QVector<QPoint3>() : heartsHere))
         {   // the block entity of a "creaking heart": without a record in the BE list the game creates it only on the first touch of the block — which means
-            // the heart does not tick and creakings do not appear (checked on the server: at night it stayed dormant)
+            // the heart does not tick and creakings do not appear (checked on the server: at night it stayed dormant).
+            // 1.21.x has no such BE (the cell is an oak log there), writing it only fills the log with "Skipping BlockEntity" warnings
             w.beginCompound(nullptr);
             w.writeString("id", QStringLiteral("minecraft:creaking_heart"));
             w.writeInt("x", hp.x); w.writeInt("y", hp.y); w.writeInt("z", hp.z);
@@ -1248,8 +1268,17 @@ QByteArray buildEntityChunkNbt(int chunkX, int chunkZ,
             // place number of the generated dispatch, and Pos.y is the exact height of the anchor.
             // No hitbox, no renderer, no tick cost — the same marker entity the sites use.
             w.beginCompound(nullptr);
-            w.writeString("id", QStringLiteral("minecraft:marker"));
+            w.writeString("id", m.click ? QStringLiteral("minecraft:interaction")
+                                        : QStringLiteral("minecraft:marker"));
             pos3(m.x + 0.5, double(m.y), m.z + 0.5);
+            if (m.click)
+            {   // the bus-stop menu button (the stop teleports, 26.x only): an "interaction" — an
+                // invisible hitbox with no AI; the advancement catches right-clicks inside it by the
+                // tag. The box is square, so one 5.5-wide box covers the shelter's whole frontage.
+                w.writeFloat("width", 5.5f);
+                w.writeFloat("height", 2.0f);
+                w.writeByte("response", 1);         // the vanilla pop answers every click
+            }
             w.beginList("Tags", Nbt::String, int(m.tags.size()));
             for (const QString& t : m.tags)
                 w.writeStringElem(t);
@@ -1329,13 +1358,20 @@ QByteArray buildLevelDat(const QString& levelName, int spawnX, int spawnY, int s
     w.writeByte("initialized", 1);
     w.writeByte("WasModded", 0);
     if (legacy)
-    {   // 1.21.x reads ONLY the classic SpawnX/Y/Z — the "spawn" compound is the 26.x replacement and the old
-        // games ignore it, and a world without them spawned the player at (0,0,0): outside the exported area,
-        // in the noise surroundings (a user report on a 1.21.0 instance)
+    {   // 1.21.x split in the middle of the family: up to ~1.21.5 the games read ONLY the classic
+        // SpawnX/Y/Z (a world without them spawned the player at (0,0,0) — outside the exported area,
+        // a user report on a 1.21.0 instance), while the newer 1.21.x (a 1.21.11 user report) read ONLY
+        // the "spawn" compound the 26.x branch introduced and ignore the classic fields. Both go in.
         w.writeInt("SpawnX", spawnX);
         w.writeInt("SpawnY", spawnY);
         w.writeInt("SpawnZ", spawnZ);
         w.writeFloat("SpawnAngle", 0.0f);
+        w.beginCompound("spawn");
+        w.writeIntArray("pos", QVector<qint32>{ spawnX, spawnY, spawnZ });
+        w.writeFloat("pitch", 0.0f);
+        w.writeString("dimension", QStringLiteral("minecraft:overworld"));
+        w.writeFloat("yaw", 0.0f);
+        w.endCompound();
     }
     else
     {

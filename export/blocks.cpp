@@ -261,8 +261,21 @@ const char* const kDirNames[4] = { "north", "east", "south", "west" };
 const int kDoorRgb[11][3] = { { 162, 130, 78 }, { 114, 84, 48 }, { 192, 175, 121 }, { 160, 115, 81 },
                                      { 168, 90, 50 }, { 66, 43, 20 }, { 117, 54, 48 }, { 226, 178, 172 },
                                      { 101, 48, 70 }, { 43, 104, 99 }, { 193, 173, 80 } };
+static bool g_blocksLegacy = false;      // the 1.21.x kin names of the Pale Garden set (see blocks.h)
+void blocksSetLegacy121(bool legacy) { g_blocksLegacy = legacy; }
+
 QString blockName(quint16 id)
 {
+    if (g_blocksLegacy)
+    {   // the 1.21.x family has none of the Pale Garden set (1.21.4+): the block would vanish from a
+        // 1.21.0 save as unknown and a deer function quoting pale_oak_leaves would not even parse —
+        // the whole set answers as its oak/moss kin (the owner's pick: oak, the closest ordinary look)
+        if (id == IdPaleLog || id == IdCreakingHeart) return QLatin1String("minecraft:oak_log");
+        if (id == IdPaleLeaves || id == IdPaleHangingMoss) return QLatin1String("minecraft:oak_leaves");
+        if (id == IdPaleMossBlock) return QLatin1String("minecraft:moss_block");
+        if (id == IdPaleMossCarpet) return QLatin1String("minecraft:moss_carpet");
+        if (id == IdEyeOpen || id == IdEyeClosed) return QLatin1String("minecraft:azure_bluet");
+    }
     switch (id)
     {
     case IdAir:       return QLatin1String(kAir);
@@ -437,6 +450,17 @@ const char* const kRailShapes[10] = { "north_south", "east_west", "ascending_eas
                                              "north_west", "north_east" };
 void blockProperties(quint16 id, QVector<QPair<QString, QString>>& out)
 {
+    if (g_blocksLegacy && (id == IdPaleHangingMoss || id == IdCreakingHeart))
+    {   // the pale properties the 1.21.x kin cannot spell: the hanging moss comes back as an ordinary
+        // persistent leaf, the creaking heart as a plain vertical log (no state property there)
+        if (id == IdPaleHangingMoss)
+            out << qMakePair(QStringLiteral("distance"), QStringLiteral("2"))
+                << qMakePair(QStringLiteral("persistent"), QStringLiteral("true"))
+                << qMakePair(QStringLiteral("waterlogged"), QStringLiteral("false"));
+        else
+            out << qMakePair(QStringLiteral("axis"), QStringLiteral("y"));
+        return;
+    }
     out.clear();
     if (id == IdWaterFalling)
     {   // falling water (the fountain streams in 3.575): level=8 is the "falling straight down" state

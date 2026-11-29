@@ -368,8 +368,9 @@ const Row kRows[] = {
       QT_TRANSLATE_NOOP("EncountersDialog", "The Dead Camp"),
       QT_TRANSLATE_NOOP("EncountersDialog", "An abandoned camp in the woods (OSMC builds such): the fire burns "
                               "itself out, a fresh spoon lies by the coals."),
-      QT_TRANSLATE_NOOP("EncountersDialog", "The logic is coming: by the design a fire dying out by itself and "
-                              "somebody's spoon.") },
+      QT_TRANSLATE_NOOP("EncountersDialog", "Late night 01:00-05:00, about 10% per cycle: one of the camps lights "
+                              "a fire of its own - five minutes of crackle, five of embers, and a spoon left by "
+                              "the coals, not for taking. The morning puts the fire out and hides the spoon.") },
     { "conveyor",               nullptr,
       QT_TRANSLATE_NOOP("EncountersDialog", "The Conveyor At Night"),
       QT_TRANSLATE_NOOP("EncountersDialog", "At night the shop floor's conveyor rolls a crate out onto the street. "
@@ -384,16 +385,19 @@ const Row kRows[] = {
                               "the taiga.") },
     { "lake_lightpath",         QT_TRANSLATE_NOOP("EncountersDialog", "Water"),
       QT_TRANSLATE_NOOP("EncountersDialog", "The Light Path On The Bottom"),
-      QT_TRANSLATE_NOOP("EncountersDialog", "In the park lake a path of pale stone lies along the bottom. Walk it "
-                              "and the light goes out in patches behind your back."),
-      QT_TRANSLATE_NOOP("EncountersDialog", "The logic is coming: by the design a light path under water dying "
-                              "section by section behind the walker.") },
+      QT_TRANSLATE_NOOP("EncountersDialog", "In a lake a row of small fires burns along the bottom, under the "
+                              "water. Walk the path and the flames come up beside you and dim behind your back."),
+      QT_TRANSLATE_NOOP("EncountersDialog", "Late night 01:00-05:30, about 10% per cycle: a crackle answers from "
+                              "under the dark water. Through every night 19:00-06:00 the fires of the baked path "
+                              "burn up next to a swimmer and dim behind him, and the morning leaves the whole "
+                              "path burning.") },
     { "bridge_offerings",       nullptr,
       QT_TRANSLATE_NOOP("EncountersDialog", "Offerings On The Railing"),
       QT_TRANSLATE_NOOP("EncountersDialog", "On the bridge railing 'offerings' arrange themselves in rows of three. "
                               "By morning the row has grown again."),
-      QT_TRANSLATE_NOOP("EncountersDialog", "The logic is coming: by the design offerings on the railing, filling "
-                              "up by morning.") },
+      QT_TRANSLATE_NOOP("EncountersDialog", "Late night 02:00-06:00, about 10% per cycle: something light goes "
+                              "over the railing - a throw, and a splash a second later; by morning the row of "
+                              "flower pots on the deck has grown by one more.") },
     { "cloud_reflection",       nullptr,
       QT_TRANSLATE_NOOP("EncountersDialog", "The Reflection Of An Absent Cloud"),
       QT_TRANSLATE_NOOP("EncountersDialog", "In the fountain's or the river's water a cloud is reflected that is "
@@ -502,8 +506,9 @@ const Row kRows[] = {
       QT_TRANSLATE_NOOP("EncountersDialog", "The Teasing Sign"),
       QT_TRANSLATE_NOOP("EncountersDialog", "A sign by the metro: 'do not go into the tunnel'. Go in, and in the "
                               "morning the sign reads: 'I told you'."),
-      QT_TRANSLATE_NOOP("EncountersDialog", "The logic is coming: by the design a sign that rewrites itself by "
-                              "morning.") },
+      QT_TRANSLATE_NOOP("EncountersDialog", "Always on: every metro tunnel mouth wears its sign from the first "
+                              "night. Whoever is seen passing the sign or riding the line to the far end hears "
+                              "a pling at the next dawn - the sign now reads 'i told you so', once a visit.") },
     { "gas_cylinder",           QT_TRANSLATE_NOOP("EncountersDialog", "Destructive events"),
       QT_TRANSLATE_NOOP("EncountersDialog", "The Gas Cylinder"),
       QT_TRANSLATE_NOOP("EncountersDialog", "One window of a high-rise hisses quietly - the stairwell smells of "

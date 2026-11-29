@@ -5,6 +5,79 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
 
 ## [Unreleased]
 
+## [2.2.26.11291] — 2026-11-29
+
+### Added
+
+- Four more city events (a user request). **The Dead Camp** - at night one of the forest's abandoned
+  camps lights its campfire; the fire lives five minutes, fades to ash, and the ash leaves a spoon - a
+  named bowl no one can pick up right away - at the coals; the morning puts the fire out and sweeps the
+  spoon away. **The Warning Sign** - every metro tunnel mouth wears a sign saying "do not go into the
+  tunnel"; whoever passed the sign or rode the line to the far end finds a different sentence there at
+  the next dawn - "i told you so" - and a pling. **The Lake Light Path** - the exporter lays a trail of little campfires along the bottom of a
+  natural lake, and at night the path burns up next to whoever walks it
+  and dims behind him; through the day every fire of the path holds its flame. **Bridge Offerings** - three
+  little flower pots stand on the deck of every bridge over open water; at night something
+  light goes over the rail with a splash, and by morning the row has grown by one more pot.
+- Bus stops are ticket offices now (a user request). Every bus-stop shelter of the exported city rides
+  to every other one. In Minecraft 26.x a click on the shelter opens a "Bus stops" dialog listing the
+  whole network; in 1.21.x a "Ticket clerk" lives in the booth and each of his trades is one stop.
+  The fare is one emerald - without it the ride declines with a villager's no. Stop names come from
+  the map (the OSM `name` tag); an anonymous stop is numbered.
+
+### Changed
+
+- A bus stop is higher than the road, the trees and our own lamp posts (a user request). A stop
+  whose node sat on the roadway, whose shelter box touched it, or whose place stood under a tree or
+  a generated street lamp used to be dropped in silence - now the roadway gives the shelter its
+  paving, a blocking tree comes down with its crown, a lamp post of the strip edge steps off whole
+  (and its night-event anchor with it), and the far side of the step-out cell loses the road
+  marking. Buildings, water and rails still win.
+- In a 1.21.x export the Pale Garden wears oak now (a user decision). The pale set is 1.21.4+ and a
+  1.21.0 save dropped its trees as unknown blocks and could not even parse the Fire Deer functions
+  quoting them; the 1.21.x export now writes the pale set as its kin - pale oak as oak, pale moss as
+  ordinary moss, hanging moss as a leaf, a creaking heart as a log, eyeblossoms as azure bluet - and
+  the pale biome cells wear the zone's forest. 26.x exports keep the real Pale Garden untouched.
+
+### Fixed
+
+- An `.osm` file whose element ids do not increase through the file (hand-made ones often are)
+  silently lost features - whole buildings vanished from the import, GDAL's OSM driver only printed
+  one warning line. The loader now reads such files in the driver's safe indexing mode.
+- The campfire crackle of **Call 01** and **The Fire Deer** never sounded: the sound event was spelled
+  `block.camp_fire.crackle`, which the game does not know. It is `block.campfire.crackle`, and it plays.
+- The 1.21.x spawn no longer hides at (0,0,0) for the NEWER games of the family (a user report). The
+  family split in the middle: the old 1.21.x read the world spawn from the classic `SpawnX/Y/Z` only,
+  while 1.21.11 reads the `spawn` compound the 26.x format introduced and ignores the classic fields —
+  a 1.21.11 player landed in ordinary generation far from the exported city. The legacy `level.dat`
+  now carries both records.
+- A 1.21.x export no longer opens Minecraft 1.21.0 in safe mode (a user report). The oldest 1.21 read the
+  world strictly where 1.21.11 (the check server) is lenient: every `pack.mcmeta` needs a `pack_format`
+  (without it the `tmc_lairs` pack metadata died), and a `dimension_type` JSON without `ultrawarm` is
+  refused — one dead registry element and the whole world "resets to vanilla datapacks". The spawn
+  lectern's rules book also carried 26.x `{raw}` page components, unknown to 1.21.0, which quietly turned
+  the book into air; the 1.21.x export now writes it in that format's own form (plain title and author,
+  every page a string holding a JSON component, its line breaks doubled because the 1.21.0 command parser
+  rejects a bare `\n` escape inside a quoted string).
+- The 1.21.11 sky is back (a user report). The safe-mode fix above first gave `tmc_tall` a format overlay,
+  but the overlay entry key `formats` that 1.21.0 demands is the very key that 1.21.11 refuses ("key
+  formats is deprecated starting from pack format 82") — and refusing it drops the whole overlays section,
+  so 1.21.11 fell back to the old-schema base file, which knows no `attributes`/`timelines` and gave a
+  void sky without daylight. No overlay entry pleases both ends, and no pack-level format gate helps
+  either: the games parse the files of every world datapack whatever format it declares, so a 26.x-only
+  file poisoned 1.21.0 and 1.21.11 outright. The high-world pack stopped switching schemas at all:
+  `tmc_tall` now carries every field of all three schema generations in one file (each game reads its
+  own and ignores the rest), and only its metadata branches by the export family the way the events and
+  lairs packs already did — the 1.21.x export spells it the legacy way (`pack_format` 48 +
+  `supported_formats` up to 100), the 26.x export the modern one (`pack_format` 101 + `min/max_format`
+  from 101), the two spellings every game reads without an error line.
+- The 1.21.x bus-stop booths hired their clerks under (0,0,0), so the shelters stood empty (a user
+  report). The hiring line checked and summoned `as` the booth marker but never `at` it, and both the
+  "is a clerk already near" test and the summon itself then happened at the server's command origin -
+  the first booth's clerk hid at the world center and his proximity shield blocked every other booth.
+  The line hires `at @s` now, and the trade lines carry the `weight` the 1.21.0 trade codec expects to
+  find (newer games ignore it).
+
 ## [2.2.26.11281] — 2026-11-28
 
 ### Added

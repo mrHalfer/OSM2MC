@@ -9,7 +9,7 @@ Stages:
   osm      a synthetic OSM -> building classification (pass 1 and 2), the fallback Pale Garden, 3 world variants
   shp      the "folder with shape files" mode on real data (TMC_TEST_SHP, optional)
   harness  building the C++ harness, 6 worlds mc_test*.zip, the full verify_mc_export.py (RESULT PASS is needed)
-  servers  real Minecraft servers 26.3 and 1.21.11 open the tMC worlds (osm_buildings*.zip) and the harness noise worlds (smoke_mc.py)
+  servers  real Minecraft servers 26.3, 1.21.11 and vanilla 1.21.0 open the tMC worlds (osm_buildings*.zip) and the harness noise worlds (smoke_mc.py)
 
 The worlds lie in tests\\worlds (zip + .log), the servers — tests\\servers. The result: a PASS/FAIL/SKIP table, the exit code 0 only if there is no FAIL.
 """
@@ -66,7 +66,8 @@ def stage_harness():
 def stage_servers():
     out, ok, total = '', True, 0.0
     jobs = []
-    for which, name in (('26', 'osm_buildings.zip'), ('121', 'osm_buildings_legacy.zip')):
+    for which, name in (('26', 'osm_buildings.zip'), ('121', 'osm_buildings_legacy.zip'),
+                        ('1210', 'osm_buildings_legacy.zip')):      # the legacy export must open on the oldest game too
         z = os.path.join(tcfg.WORLDS, name)
         if os.path.exists(z):
             jobs.append((py(os.path.join(TOOLS, 'server_check.py'), which, z, '--name', 'osm' + which), 'server ' + which + ' ' + name))

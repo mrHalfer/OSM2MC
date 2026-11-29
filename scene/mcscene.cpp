@@ -46,6 +46,7 @@ struct ExportItem
     bool intraBlock = false;
     int model = 0;                                    // point structures (kind Spot): the figure number from the rules catalog
     QString layer, siteName;                          //!< inert registry metadata (random encounters): the layer name, the code's catalog name
+    QString osmName;                                  //!< the point's own name from the map (the NAME column), empty — none
 };
 
 MapFeature* cloneObject(const MapFeature* src)
@@ -279,6 +280,20 @@ bool buildMcScene(const TmcProject& project, const TmcRulesRepo& repo, const McS
             // and the model number of a point figure (the old point_models.csv lookup)
             const TmcRulesRepo::Object* desc = e.code ? repo.object(sfx, e.code) : nullptr;
             e.siteName = desc ? desc->name : QString();       // inert registry metadata (random encounters)
+            if (kind == Kind::Spot)
+            {   // a point's own name from the map (the rdcpnt NAME rule: a bus stop's "name" tag):
+                // the real place name wins over the catalog word (the stop-teleport menu reads it)
+                const int nno = layer->fieldIndex(QStringLiteral("NAME"));
+                if (nno >= 0)
+                {
+                    const QString nv = obj->fields.value(nno).trimmed();
+                    if (!nv.isEmpty())
+                    {
+                        e.osmName = nv;
+                        e.siteName = nv;      // the registry reads the real name too (sites.json)
+                    }
+                }
+            }
             if (desc)
             {
                 if (desc->effect == QLatin1String("swamp")) e.kind = Kind::Biome;
@@ -560,6 +575,7 @@ bool buildMcScene(const TmcProject& project, const TmcRulesRepo& repo, const McS
             mo.code = e.code;
             mo.layer = e.layer;                                   // inert registry metadata (random encounters)
             mo.siteName = e.siteName;
+            mo.osmName = e.osmName;                   // the point's own name (the stop-teleport menu)
             mo.model = e.model;
             mo.railElec = e.elec;
             mo.roadBridge = e.bridge;

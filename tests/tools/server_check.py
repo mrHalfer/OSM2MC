@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
 """A server check of a world: a real Minecraft opens a tMC save.
 
-  py -3 server_check.py 26|121 <zip> [--area x0 z0 x1 z1] [--name name]
+  py -3 server_check.py 26|121|1210 <zip> [--area x0 z0 x1 z1] [--name name]
 
 PASS: the server came up ("Done ("), forceload loaded the chunks, the console answers, there are no world loading errors in the log.
 --area — the block coordinates of the box for forceload (up to 256 chunks); without it the middle of the biggest region file is taken.
-The servers 26.3 and 1.21.11 use one port — run strictly one after another. Logs: tests\\servers\\<mc26|mc121>\\server_<name>.log
+The servers 26.3, 1.21.11 and vanilla 1.21.0 use one port — run strictly one after another. Logs: tests\\servers\\<mc26|mc121|mc1210>\\server_<name>.log
+1210 is the strictest game of the family (the 1.21.x export opened there in safe mode once); it needs Java 21, taken from JAVA1210 (tests\\local_config.json) or JAVA.
 """
 import os, re, shutil, subprocess, sys, threading, time, zipfile
 import tcfg
 
-BAD = ['failed to load', 'failed to handle', 'encountered an unexpected exception', 'a fatal error', 'could not load', 'unable to load']
+BAD = ['failed to load', 'failed to handle', 'encountered an unexpected exception', 'a fatal error', 'could not load',
+       'unable to load', 'no key ', 'failed to parse', 'couldn\'t load']
 
 
 def default_area(zf):
@@ -28,6 +30,7 @@ def default_area(zf):
 
 def server_check(which, zip_path, area=None, name=None):
     base = tcfg.SERVER_DIR[which]
+    java = tcfg.JAVA1210 if which == '1210' else tcfg.JAVA      # the vanilla 1.21.0 jar wants Java 21
     world = name or ('chk' + which)
     with open(os.path.join(base, 'eula.txt'), 'w') as f:
         f.write('eula=true\n')
@@ -81,7 +84,7 @@ def server_check(which, zip_path, area=None, name=None):
     open(os.path.join(base, 'server_%s.log' % world), 'w', encoding='utf-8').write('\n'.join(log))
 
     probe = any('TMCPROBE' in l for l in log)
-    fq = next((l for l in reversed(log) if 'force loaded chunks were found' in l), '')
+    fq = next((l for l in reversed(log) if 'force loaded chunks' in l.lower()), '')
     m = re.search(r'(\d+)\s+force loaded chunks', fq)
     n = int(m.group(1)) if m else 0
     bad = [l for l in log if any(b in l.lower() for b in BAD)]

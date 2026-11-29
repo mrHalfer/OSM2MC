@@ -62,6 +62,7 @@ bool encImplemented(const char* id)
         "ghost_lift", "long_shadows", "rising_street", "extra_flight",
         "gas_cylinder", "call_01", "fire_deer",
         "bat_swarm",
+        "dead_camp", "warning_sign", "lake_lightpath", "bridge_offerings",
     };
     for (const char* const s : kDone)
         if (std::strcmp(s, id) == 0)
@@ -85,11 +86,12 @@ void encChalkCells(const EncPack::Prop& prop, QPoint out[5])
 
 // The marker tag of every kEp* kind, in the order of the enum (docs/city-encounters.md): a prop
 // carries it on its marker entity, the radius searches of the events select by it
-const char* const EncPack::kKindTag[20] = {
+const char* const EncPack::kKindTag[24] = {
     "osmc.klamp", "osmc.kstop", "osmc.kplay", "osmc.kchalk", "osmc.kjack", "osmc.kcross",
     "osmc.kwall", "osmc.kscares", "osmc.kgrave", "osmc.kbell", "osmc.kschool", "osmc.kcar",
     "osmc.klurk", "osmc.kfount", "osmc.kmetro", "osmc.kbench", "osmc.khalf", "osmc.kmow",
-    "osmc.kroof", "osmc.kdeer"
+    "osmc.kroof", "osmc.kdeer",
+    "osmc.kcamp", "osmc.kbrdg", "osmc.klake", "osmc.ksign"
 };
 
 // A prop whose side data is too thin gives the generator nothing to bake — such places leave both
@@ -110,6 +112,10 @@ static bool encPropViable(const EncPack::Prop& p)
     case EncPack::kEpFountain: atLeast = 17; break;                         // the bowl drains whole or not at all
     case EncPack::kEpMetro:   atLeast = 12; break;                          // the catch cell plus an eleven-cell route
     case EncPack::kEpMow:     atLeast = 6; break;                           // half a walk of stripes is not a walk, it is noise
+    case EncPack::kEpCamp:   atLeast = 1; break;                            // the camp's one fire cell IS the event
+    case EncPack::kEpBridge: atLeast = 4; break;                            // one pot by the rail is a flower bed, offerings are a row
+    case EncPack::kEpLake:   atLeast = 6; break;                            // two fires are a hint, six make a path
+    case EncPack::kEpSign:   atLeast = 2; break;                            // the sign stands in an open cell, the turn needs its neighbour
     default: break;
     }
     return p.cells.size() >= atLeast;
@@ -118,14 +124,14 @@ static bool encPropViable(const EncPack::Prop& p)
 void EncPack::capProps(QVector<Prop>& props)
 {   // one cap per kind: an event spread over the whole city stops being LOCAL, and the caps bound
     // the size of the generated pack (the caps also decide how many markers a small parcel grows)
-    static const int kCap[20] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8 };
+    static const int kCap[24] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
     // kEpJack (no cap in practice): the watch of the cemetery faces is not a rolled meeting but a
     // place EVERY pumpkin keeps - posts and grass carvings of every graveyard, tens of thousands
     // in a big city; the markers are inert and the tick only looks within twenty-four blocks.
     // kEpHalf uncapped too (a user word): a door of the 9 1/2 floor is a place already earned
     // by climbing ten floors in game - the list must not thin the doors a map actually grew
-    QVector<Prop> keep[20];
-    for (int k = 0; k < 20; ++k)
+    QVector<Prop> keep[24];
+    for (int k = 0; k < 24; ++k)
     {
         QVector<const Prop*> alive;
         for (const Prop& p : props)
@@ -139,7 +145,7 @@ void EncPack::capProps(QVector<Prop>& props)
     // the survivors re-enter the list grouped by kind and numbered inside it: build() rebuilds the
     // same byKind lists in the same order, so Prop::idx IS the dispatch number of the place
     props.clear();
-    for (int k = 0; k < 20; ++k)
+    for (int k = 0; k < 24; ++k)
         for (int j = 0; j < keep[k].size(); ++j)
         {
             Prop p = keep[k][j];
@@ -194,7 +200,7 @@ QString blockState(quint16 id)
 // written per format, see the legacy121 branches below) -
 // except where 26.x retired the mechanic an event is built on, see the legacy121 branches below.
 void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<Prop>& props,
-                    const QVector<int>& bookCell, bool legacy121,
+                    const QVector<TpStop>& tpStops, const QVector<int>& bookCell, bool legacy121,
                     bool russian)
 {
     // the Russian voice of the pack (a user's request): the generator below keeps writing English,
@@ -207,15 +213,15 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     // markers are written, so the caps filter below only guards a build() called without that pass;
     // the vector arrives in the stable order of the build stages (the chalk candidates are pre-sorted
     // by coordinates), so the pack is reproducible
-    QVector<Prop> byKind[20];
+    QVector<Prop> byKind[24];
     // the lurker and the ninth-and-a-half floor carry bigger pools since the dread system: at a
     // scared night the lurker comes from more lamps and the door of no plan can stand in more
     // houses (the storm of dread 95 opens every baked one at once, see the hf section); kEpJack
     // is uncapped like capProps(): every cemetery face keeps its marker, kEpHalf uncapped as
     // well - every climbed-to door of the pool stands in the dispatch
-    static const int kCap[20] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8 };
+    static const int kCap[24] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
     for (const Prop& p : props)
-        if (p.kind >= 0 && p.kind < 20 && byKind[p.kind].size() < kCap[p.kind] && encPropViable(p))
+        if (p.kind >= 0 && p.kind < 24 && byKind[p.kind].size() < kCap[p.kind] && encPropViable(p))
             byKind[p.kind].append(p);
     const QVector<Prop>& lamps  = byKind[kEpLamp];        // blinking_lamp + the local_rain anchor
     const QVector<Prop>& stops  = byKind[kEpBusStop];     // cat_council + bus13
@@ -237,6 +243,10 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     const QVector<Prop>& lawns = byKind[kEpMow];        // mower
     const QVector<Prop>& roofs = byKind[kEpRoof];       // call_01 (gas_cylinder wakes the same walls window_wave watches)
     const QVector<Prop>& deerG = byKind[kEpDeer];       // fire_deer
+    const QVector<Prop>& campG = byKind[kEpCamp];       // dead_camp
+    const QVector<Prop>& brdg = byKind[kEpBridge];      // bridge_offerings
+    const QVector<Prop>& lakeG = byKind[kEpLake];       // lake_lightpath
+    const QVector<Prop>& signs = byKind[kEpSign];       // warning_sign (its own open-cell anchors)
 
     const QString fn = QStringLiteral("datapacks/osmc_enc/data/osmc_enc/function/");
     const QString ev = fn + QStringLiteral("ev/");           // zip paths for addEntry
@@ -270,6 +280,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     QString tickGlass;                      // the dread's glass counters are read every tick, not per cycle
     QString tickKill;                       // (and so are the kill statistics, one gate per kind)
     QString tickBats;                       // (the bat swarm watches its own dive on the same beat)
+    QString tickLake;                       // (and the lantern path of the lake beats on the same tick)
     // The game clock is read in time/sync (one call every 20 ticks, see tick.mcfunction), not on the
     // cycle. The owner's testing caught the pack on the wrong part of the day after /time commands:
     // 26.x moved the day onto the minecraft:day timeline, and gametime stayed a bare tick counter
@@ -557,19 +568,37 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 R"(Anything here can be switched off on the run:\nfunction osmc_enc:off/<name> turns one away,\nosmc_enc:on/<name> calls it back.\nThe dread answers the console itself:\nosmc_enc:dread/s25 - the same for\ns0, s50, s75, s95, s100.)",
             };
             QString pages;
-            for (const char* const pg : kBookPages)
-                pages += QLatin1String("{raw:\"") + QString::fromUtf8(pg) + QLatin1String("\"},");
+            if (legacy121)
+                for (const char* const pg : kBookPages)
+                {
+                    // legacy (1.21.x): a page is a string holding a JSON component — 1.21.0 does not
+                    // know the unified {raw} compound and turns the book into air (a user report).
+                    // The JSON quotes wear one SNBT escape (\"), and the \n line breaks go in DOUBLED
+                    // (\\n): the 1.21.0 string parser rejects a bare \n escape inside a quoted string
+                    // and drops the whole function; after the SNBT unescape the JSON sees its \n back.
+                    // The ru layer below translates both spellings of every payload
+                    QString body = QString::fromUtf8(pg);
+                    body.replace(QLatin1String("\\n"), QLatin1String("\\\\n"));
+                    pages += QLatin1String("\"{\\\"text\\\":\\\"") + body + QLatin1String("\\\"}\",");
+                }
+            else
+                for (const char* const pg : kBookPages)
+                    pages += QLatin1String("{raw:\"") + QString::fromUtf8(pg) + QLatin1String("\"},");
             pages.chop(1);
             load += QStringLiteral("schedule function osmc_enc:dread/book 5s replace\n");
             add(fn + QStringLiteral("dread/book.mcfunction"),
                 (QStringLiteral(
-                    "# the rules book on the lectern by the spawn: the written_book component form both\n"
-                    "# target formats read, set with data and restocked whenever the page goes missing\n"
+                    "# the rules book on the lectern by the spawn: the written_book form of the target\n"
+                    "# format (26.x {raw} components, 1.21.x JSON-in-string pages), set with data and\n"
+                    "# restocked whenever the page goes missing\n"
                     "execute unless block %1 %2 %3 minecraft:glowstone run setblock %1 %2 %3 minecraft:glowstone\n"
                     "execute unless block %1 %4 %3 minecraft:lectern run setblock %1 %4 %3 minecraft:lectern\n"
                     "execute if block %1 %4 %3 minecraft:lectern run data modify block %1 %4 %3 Book set value "
                     "{id:\"minecraft:written_book\",count:1,components:{\"minecraft:written_book_content\":{"
-                    "title:{raw:\"Rules of the Night\"},author:\"the city\",pages:[")
+                    "")
+                 + (legacy121 ? QStringLiteral("title:\"Rules of the Night\"")
+                              : QStringLiteral("title:{raw:\"Rules of the Night\"}"))
+                 + QStringLiteral(",author:\"the city\",pages:[")
                  + pages + QStringLiteral("]}}}\n"))
                 .arg(bookCell[0]).arg(bookCell[1] + 1).arg(bookCell[2]).arg(bookCell[1] + 2).toUtf8());   // %2 is the glowstone row, %4 the lectern row (the bake's top+1 / top+2)
             // the five-second pass right after the load catches the page only while the spawn chunk is
@@ -2993,46 +3022,46 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     const QString pth = ev + QStringLiteral("mow/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("mow/%1/").arg(j);
                     QString go = QStringLiteral(
-                        "# one stripe per night; the mower passes the cells the exporter measured~N~"
-                        "execute if score #mow_done_%1 osmc_enc matches 1 run return 0~N~"
-                        "execute unless entity @a[x=%2,y=%3,z=%4,distance=..48] run return 0~N~"
-                        "scoreboard players add #mow_i_%1 osmc_enc 1~N~")
+                        "# one stripe per night; the mower passes the cells the exporter measured\n"
+                        "execute if score #mow_done_%1 osmc_enc matches 1 run return 0\n"
+                        "execute unless entity @a[x=%2,y=%3,z=%4,distance=..48] run return 0\n"
+                        "scoreboard players add #mow_i_%1 osmc_enc 1\n")
                         .arg(j).arg(p.x).arg(p.y).arg(p.z);
                     for (int k = 0; k < steps; ++k)
-                        go += QStringLiteral("execute if score #mow_i_%1 osmc_enc matches %2 run function %3~N~")
+                        go += QStringLiteral("execute if score #mow_i_%1 osmc_enc matches %2 run function %3\n")
                                 .arg(j).arg(k + 1).arg(fnp + QStringLiteral("s%1").arg(k));
                     go += QStringLiteral(
-                        "execute if score #mow_i_%1 osmc_enc matches %2.. run scoreboard players set #mow_done_%1 osmc_enc 1~N~")
+                        "execute if score #mow_i_%1 osmc_enc matches %2.. run scoreboard players set #mow_done_%1 osmc_enc 1\n")
                         .arg(j).arg(steps + 1);
                     add(pth + QStringLiteral("go.mcfunction"), go.toUtf8());
                     for (int k = 0; k < steps; ++k)
                     {
-                        QString step = QStringLiteral("# stripe %1 of the lawn goes trodden~N~").arg(k + 1);
+                        QString step = QStringLiteral("# stripe %1 of the lawn goes trodden\n").arg(k + 1);
                         for (int i = k * 3; i < qMin(k * 3 + 3, int(p.cells.size())); ++i)
                         {
                             const Cell& c = p.cells[i];
-                            step += QStringLiteral("setblock %1 %2 %3 minecraft:dirt_path~N~"
+                            step += QStringLiteral("setblock %1 %2 %3 minecraft:dirt_path\n"
                                                    "playsound minecraft:block.grass.break master"
-                                                   " @a[x=%1,y=%2,z=%3,distance=..24] %1 %2 %3 0.5 0.4~N~")
+                                                   " @a[x=%1,y=%2,z=%3,distance=..24] %1 %2 %3 0.5 0.4\n")
                                         .arg(c.x).arg(c.y).arg(c.z);
                         }
-                        step += QStringLiteral("particle minecraft:cloud %1 %2 %3 1.5 0.2 1.5 0.03 40~N~"
+                        step += QStringLiteral("particle minecraft:cloud %1 %2 %3 1.5 0.2 1.5 0.03 40\n"
                                                "playsound minecraft:entity.bee.loop master"
-                                               " @a[x=%1,y=%2,z=%3,distance=..32] %1 %2 %3 0.4 0.35~N~")
+                                               " @a[x=%1,y=%2,z=%3,distance=..32] %1 %2 %3 0.4 0.35\n")
                                     .arg(p.x).arg(p.y).arg(p.z);
                         add(pth + QStringLiteral("s%1.mcfunction").arg(k), step.toUtf8());
                     }
                     QString quiet = QStringLiteral(
-                        "# the dawn: the lawn is whole again, the mower was never here~N~"
-                        "scoreboard players set #mow_i_%1 osmc_enc 0~N~"
-                        "scoreboard players set #mow_done_%1 osmc_enc 0~N~").arg(j);
+                        "# the dawn: the lawn is whole again, the mower was never here\n"
+                        "scoreboard players set #mow_i_%1 osmc_enc 0\n"
+                        "scoreboard players set #mow_done_%1 osmc_enc 0\n").arg(j);
                     for (const Cell& c : p.cells)
-                        quiet += QStringLiteral("setblock %1 %2 %3 %4~N~")
+                        quiet += QStringLiteral("setblock %1 %2 %3 %4\n")
                                     .arg(c.x).arg(c.y).arg(c.z).arg(blockName(c.id));
                     add(pth + QStringLiteral("quiet.mcfunction"), quiet.toUtf8());
                     cycle += QStringLiteral(
                         "execute if score #mow_i_%1 osmc_enc matches 1.. if score #day osmc_enc_t"
-                        " matches 1000..11999 run function %2~N~")
+                        " matches 1000..11999 run function %2\n")
                         .arg(j).arg(fnp + QStringLiteral("quiet")).toUtf8();
                 }
             }
@@ -3751,7 +3780,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         "execute unless score #c01_r osmc_enc_t matches 1..30 run return 0\n"
                         "setblock %1 %2 %3 minecraft:fire\n"
                         "particle minecraft:flame %1 %4 %3 1.2 0.6 1.2 0.04 30\n"
-                        "playsound minecraft:block.camp_fire.crackle master @a[distance=..30] %1 %2 %3 1.0 0.8\n"
+                        "playsound minecraft:block.campfire.crackle master @a[distance=..30] %1 %2 %3 1.0 0.8\n"
                         "schedule function %5 120s replace\n")
                         .arg(r.x).arg(r.y).arg(r.z).arg(r.y + 2).arg(fnp + QStringLiteral("fix")).toUtf8());
                     add(pth + QStringLiteral("fix.mcfunction"), QStringLiteral(
@@ -3798,7 +3827,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     QString ig = QStringLiteral(
                         "# the grove lights up along its rim; the fire walks into the trees themselves\n"
                         "playsound minecraft:entity.lightning_bolt.thunder master @a[distance=..40] %1 %2 %3 0.4 0.6\n"
-                        "playsound minecraft:block.camp_fire.crackle master @a[distance=..30] %1 %2 %3 1.0 0.6\n")
+                        "playsound minecraft:block.campfire.crackle master @a[distance=..30] %1 %2 %3 1.0 0.6\n")
                         .arg(p.x).arg(p.y).arg(p.z);
                     QString fx = QStringLiteral(
                         "# the pack's foresters replant what the fire still holds\n");
@@ -3865,9 +3894,380 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             tickBats = QStringLiteral(
                 "execute if entity @e[tag=osmc_bats] run function osmc_enc:ev/bats/strike\n");
         }
+        else if (id == QLatin1String("dead_camp"))
+        {   // "The Dead Camp" (a user request): the camps the exporter cut out of real worlds kept
+            // no fire — at night one lights itself in the middle of a camp, crackles, smoulders down
+            // by the five-minute mark and leaves a spoon lying by the ashes; the morning takes the
+            // fire and the spoon back, so the early walker only finds a cold ring of stones
+            if (campG.isEmpty()) body = noPlace;
+            else
+            {
+                body = QStringLiteral("# the morning puts the dead camp back: the fire was never lit, the spoon left\n");
+                for (int j = 0; j < campG.size(); ++j)
+                {
+                    const Prop& p = campG[j];
+                    body += QStringLiteral(
+                        "execute if block %1 %2 %3 minecraft:campfire run setblock %1 %2 %3 minecraft:air\n"
+                        "execute positioned %1 %2 %3 run kill @e[type=minecraft:item,distance=..2,nbt={Item:{id:\"minecraft:bowl\"}}]\n")
+                        .arg(p.x).arg(p.y).arg(p.z);
+                }
+                body += nearRoll(id, 19000, 23000, campG, QStringLiteral("camp/"));
+                for (int j = 0; j < campG.size(); ++j)
+                {
+                    const Prop& p = campG[j];
+                    const QString pth = ev + QStringLiteral("camp/%1/").arg(j);
+                    const QString fnp = fp + QStringLiteral("camp/%1/").arg(j);
+                    add(pth + QStringLiteral("go.mcfunction"), QStringLiteral(
+                        "# somebody stayed at the camp tonight: the fire is lit and the smoke is seen\n"
+                        "execute unless entity @a[x=%1,y=%2,z=%3,distance=..64] run return 0\n"
+                        "execute if block %1 %2 %3 minecraft:air run setblock %1 %2 %3 minecraft:campfire[lit=true]\n"
+                        "playsound minecraft:block.campfire.crackle master @a[x=%1,y=%2,z=%3,distance=..24] %1.5 %2 %3.5 0.8 0.9\n"
+                        "particle minecraft:smoke %1.5 %2.5 %3.5 0.4 1.2 0.4 0.02 60\n"
+                        "schedule function %4ash 300s replace\n")
+                        .arg(p.x).arg(p.y).arg(p.z).arg(fnp).toUtf8());
+                    add(pth + QStringLiteral("ash.mcfunction"), QStringLiteral(
+                        "# the fire burns down to embers — the camp keeps smouldering\n"
+                        "execute unless block %1 %2 %3 minecraft:campfire run return 0\n"
+                        "setblock %1 %2 %3 minecraft:campfire[lit=false]\n"
+                        "schedule function %4spoon 300s replace\n")
+                        .arg(p.x).arg(p.y).arg(p.z).arg(fnp).toUtf8());
+                    add(pth + QStringLiteral("spoon.mcfunction"), QStringLiteral(
+                        "# whoever left in a hurry left the spoon — it is not for taking, only for the morning to hide\n"
+                        "execute unless block %1 %2 %3 minecraft:campfire run return 0\n"
+                        "summon minecraft:item %1.5 %2 %3.5 {Item:{id:\"minecraft:bowl\",Count:1b},CustomName:\"spoon\",CustomNameVisible:1b,PickupDelay:32767s,Invulnerable:1b,PersistenceRequired:1b}\n"
+                        "particle minecraft:cloud %1.5 %2.5 %3.5 0.3 0.2 0.3 0.02 12\n")
+                        .arg(p.x).arg(p.y).arg(p.z).toUtf8());
+                }
+            }
+        }
+        else if (id == QLatin1String("warning_sign"))
+        {   // "The Warning Sign" (a user request): a sign appears in the first open cell of a dug
+            // tunnel of every line, telling the walker not to go in; whoever did pass the sign or
+            // ride to the far end reads a different sentence at the next dawn — the sign remembers.
+            // kEpSign carries the open-cell anchors (the metro route cells are a plan and the
+            // builder does not always dig the whole of it); the event bakes no blocks of its own
+            if (signs.isEmpty()) body = noPlace;
+            else
+            {
+                // a standing oak_sign reads by `rotation`, not `facing` (there is no facing on it):
+                // dir*4 steps, 0=south, 4=west, 8=north, 12=east - the readable side looks back at
+                // the walker entering the tunnel
+                body = QStringLiteral("# the tunnel mouths wear their warnings; the sign remembers who passed\n");
+                for (int j = 0; j < signs.size(); ++j)
+                {
+                    const Prop& p = signs[j];
+                    const Cell& s = p.cells.at(0);                    // the sign stands in the first open tunnel cell
+                    const Cell& n = p.cells.at(1);                    // ...turned back from the route's direction
+                    const int dir = qAbs(n.x - s.x) >= qAbs(n.z - s.z)
+                                  ? (n.x > s.x ? 1 : 3) : (n.z > s.z ? 2 : 0);
+                    body += QStringLiteral(
+                        "execute if block %1 %2 %3 minecraft:air run setblock %1 %2 %3 minecraft:oak_sign[rotation=%4]"
+                        "{front_text:{messages:[{text:\"do not go into the tunnel\"},{text:\"\"},{text:\"\"},{text:\"\"}]}}\n")
+                        .arg(s.x).arg(s.y).arg(s.z).arg(dir * 4);
+                    const Cell* seen2[2] = { &s, &p.cells.last() };   // the mouth and the far end both count as "seen"
+                    for (int q = 0; q < 2; ++q)
+                        body += QStringLiteral(
+                            "execute if entity @a[x=%1,y=%2,z=%3,distance=..8] run scoreboard players set #ws_seen_%4 osmc_enc_t 1\n")
+                            .arg(seen2[q]->x).arg(seen2[q]->y).arg(seen2[q]->z).arg(j);
+                    const QString g = QStringLiteral(
+                        "execute if score #day osmc_enc_t matches 0..499 if score #ws_seen_%1 osmc_enc_t matches 1 "
+                        "unless score #ws_d_%1 osmc_enc_t matches 1").arg(j);
+                    body += g + QStringLiteral(" if block %1 %2 %3 minecraft:oak_sign run data modify block %1 %2 %3 "
+                        "front_text.messages set value [{text:\"i told you so\"},{text:\"\"},{text:\"\"},{text:\"\"}]\n")
+                        .arg(s.x).arg(s.y).arg(s.z);
+                    body += g + QStringLiteral(" run playsound minecraft:block.note_block.pling master "
+                        "@a[x=%1,y=%2,z=%3,distance=..16] %1.5 %2 %3.5 0.5 0.7\n")
+                        .arg(s.x).arg(s.y).arg(s.z);
+                    body += g + QStringLiteral(" run scoreboard players set #ws_seen_%1 osmc_enc_t 0\n").arg(j);
+                    body += QStringLiteral(
+                        "execute if score #day osmc_enc_t matches 0..499 run scoreboard players set #ws_d_%1 osmc_enc_t 1\n"
+                        "execute unless score #day osmc_enc_t matches 0..499 run scoreboard players set #ws_d_%1 osmc_enc_t 0\n")
+                        .arg(j);
+                }
+            }
+        }
+        else if (id == QLatin1String("bridge_offerings"))
+        {   // "Bridge Offerings" (a user request): the exporter baked three little pots on the deck
+            // edge over the water; every morning one more stands there while the deck remembers,
+            // and at night something light flies over the rail into the dark water below
+            if (brdg.isEmpty()) body = noPlace;
+            else
+            {
+                static const char* const kExtra[3] = { "potted_allium", "potted_azure_bluet", "potted_oxeye_daisy" };
+                body = QStringLiteral("# dawn on the bridge: one more offering stood on the deck overnight\n");
+                for (int j = 0; j < brdg.size(); ++j)
+                {
+                    const Prop& p = brdg[j];
+                    body += QStringLiteral(
+                        "execute unless score #bo_n_%1 osmc_enc_t matches -2147483648.. run scoreboard players set #bo_n_%1 osmc_enc_t 0\n")
+                        .arg(j);
+                    const QString gate = QStringLiteral(
+                        "execute if score #day osmc_enc_t matches 0..499 unless score #bo_d_%1 osmc_enc_t matches 1").arg(j);
+                    body += gate + QStringLiteral(" run scoreboard players add #bo_n_%1 osmc_enc_t 1\n").arg(j);
+                    body += QStringLiteral(
+                        "execute if score #bo_n_%1 osmc_enc_t matches 5.. run scoreboard players set #bo_n_%1 osmc_enc_t 4\n")
+                        .arg(j);
+                    for (int e = 3; e < int(p.cells.size()) && e <= 5; ++e)
+                    {
+                        const Cell& c = p.cells[e];
+                        body += gate + QStringLiteral(
+                            " if score #bo_n_%1 osmc_enc_t matches %2.. if block %3 %4 %5 minecraft:air run setblock %3 %4 %5 minecraft:%6\n")
+                            .arg(j).arg(e - 2).arg(c.x).arg(c.y).arg(c.z).arg(QLatin1String(kExtra[e - 3]));
+                    }
+                    body += gate + QStringLiteral(
+                        " if score #bo_n_%1 osmc_enc_t matches 1..2 run playsound minecraft:block.bell.use master "
+                        "@a[x=%2,y=%3,z=%4,distance=..20] %2.5 %3 %4.5 0.7 1.3\n")
+                        .arg(j).arg(p.x).arg(p.y).arg(p.z);
+                    body += gate + QStringLiteral(
+                        " if score #bo_n_%1 osmc_enc_t matches 3.. run playsound minecraft:block.item_frame.add_item master "
+                        "@a[x=%2,y=%3,z=%4,distance=..20] %2.5 %3 %4.5 0.6 1.1\n")
+                        .arg(j).arg(p.x).arg(p.y).arg(p.z);
+                    body += QStringLiteral(
+                        "execute if score #day osmc_enc_t matches 0..499 run scoreboard players set #bo_d_%1 osmc_enc_t 1\n"
+                        "execute unless score #day osmc_enc_t matches 0..499 run scoreboard players set #bo_d_%1 osmc_enc_t 0\n")
+                        .arg(j);
+                }
+                body += nearRoll(id, 20000, 23999, brdg, QStringLiteral("brdg/"));
+                for (int j = 0; j < brdg.size(); ++j)
+                {
+                    const Prop& p = brdg[j];
+                    const QString pth = ev + QStringLiteral("brdg/%1/").arg(j);
+                    const QString fnp = fp + QStringLiteral("brdg/%1/").arg(j);
+                    add(pth + QStringLiteral("go.mcfunction"), QStringLiteral(
+                        "# something light goes over the rail — the deck gives nothing back\n"
+                        "execute unless entity @a[x=%1,y=%2,z=%3,distance=..64] run return 0\n"
+                        "playsound minecraft:entity.snowball.throw master @a[x=%1,y=%2,z=%3,distance=..24] %1.5 %2 %3.5 0.7 1.1\n"
+                        "schedule function %4splash 1s replace\n")
+                        .arg(p.x).arg(p.y).arg(p.z).arg(fnp).toUtf8());
+                    add(pth + QStringLiteral("splash.mcfunction"), QStringLiteral(
+                        "# the water below keeps it\n"
+                        "playsound minecraft:entity.player.splash master @a[x=%1,y=%2,z=%3,distance=..24] %1.5 %4 %3.5 0.8 1.0\n"
+                        "particle minecraft:splash %1.5 %4 %3.5 0.4 0.3 0.4 0.04 24\n")
+                        .arg(p.x).arg(p.y).arg(p.z).arg(p.y - 2).toUtf8());
+                }
+            }
+        }
+        else if (id == QLatin1String("lake_lightpath"))
+        {   // "The Lake Light Path" (a user request): the exporter baked a row of small fires along the
+            // lake bottom; the path burns only near whoever walks it and dims behind them, and the
+            // morning leaves every fire of the path burning whole
+            if (lakeG.isEmpty()) body = noPlace;
+            else
+            {
+                body = QStringLiteral(
+                    "# the day leaves the path burning whole\n"
+                    "execute if score #day osmc_enc_t matches 0..11999 run function osmc_enc:ev/lake/day\n");
+                QString flick = QStringLiteral(
+                    "# ten ticks of the light path: a fire burns up near a swimmer and dims behind him\n");
+                QString dayf = QStringLiteral(
+                    "# morning along the lake: every fire of the path holds its flame\n");
+                for (const Prop& p : lakeG)
+                    for (const Cell& c : p.cells)
+                    {
+                        flick += QStringLiteral(
+                            "execute if block %1 %2 %3 minecraft:campfire[lit=true] unless entity @a[x=%1,y=%2,z=%3,distance=..4] run setblock %1 %2 %3 minecraft:campfire[lit=false]\n"
+                            "execute if block %1 %2 %3 minecraft:campfire[lit=false] if entity @a[x=%1,y=%2,z=%3,distance=..4] run setblock %1 %2 %3 minecraft:campfire[lit=true]\n")
+                            .arg(c.x).arg(c.y).arg(c.z);
+                        dayf += QStringLiteral(
+                            "execute if block %1 %2 %3 minecraft:campfire[lit=false] run setblock %1 %2 %3 minecraft:campfire[lit=true]\n")
+                            .arg(c.x).arg(c.y).arg(c.z);
+                    }
+                add(ev + QStringLiteral("lake/flick.mcfunction"), flick.toUtf8());
+                add(ev + QStringLiteral("lake/day.mcfunction"), dayf.toUtf8());
+                body += nearRoll(id, 19000, 23500, lakeG, QStringLiteral("lake/"));
+                for (int j = 0; j < lakeG.size(); ++j)
+                {
+                    const Prop& p = lakeG[j];
+                    add(ev + QStringLiteral("lake/%1/go.mcfunction").arg(j), QStringLiteral(
+                        "# the path answers from under the dark water: a crackle, a shimmer on the surface\n"
+                        "execute unless entity @a[x=%1,y=%2,z=%3,distance=..64] run return 0\n"
+                        "playsound minecraft:block.campfire.crackle master @a[x=%1,y=%2,z=%3,distance=..40] %1.5 %2 %3.5 0.8 0.9\n"
+                        "particle minecraft:end_rod %1.5 %4 %3.5 2.5 0.4 2.5 0.02 60\n")
+                        .arg(p.x).arg(p.y).arg(p.z).arg(p.y + 1).toUtf8());
+                }
+                tickLake = QStringLiteral(
+                    "scoreboard players add #lake_t osmc_enc_t 1\n"
+                    "execute if score #lake_t osmc_enc_t matches 10.. if score #lake_lightpath osmc_enc matches 1 "
+                    "if score #day osmc_enc_t matches 13000..23999 run function osmc_enc:ev/lake/flick\n"
+                    "execute if score #lake_t osmc_enc_t matches 10.. run scoreboard players set #lake_t osmc_enc_t 0\n");
+            }
+        }
         else
             body = QStringLiteral("# the event logic is coming (docs/city-encounters.md)\n");
         add(fn + QStringLiteral("event/%1.mcfunction").arg(id), body.toUtf8());
+    }
+
+    // ---- stop teleports (the owner's wish): every bus-stop shelter of the city is a ticket office
+    // to every other one. 26.x shows a dialog list of all the stops: right-click the shelter's click
+    // box (a baked "interaction"), the advancement opens the menu, a button sets /trigger, the tick
+    // handler takes one emerald and teleports. 1.21.x has no dialogs, so every shelter keeps a
+    // ticket clerk instead: each trade of his menu is one stop, the sold ticket carries the stop's
+    // number in its custom data and the villager_trade advancement catches the purchase. The ride
+    // costs one emerald in both shapes; the coordinates are baked per stop as literals (26.x
+    // retired function macros, so one literal shape serves both formats).
+    QString tickTp;                         // (the tick handler of the 26.x menu buttons)
+    if (!tpStops.isEmpty())
+    {
+        const int kTp = tpStops.size();
+        auto escJson = [](const QString& s)      // a menu label: no quotes or control bytes survive
+        {
+            QString o;
+            for (const QChar ch : s)
+            {
+                if (ch == QLatin1Char('"')) o += QLatin1String("\\\"");
+                else if (ch == QLatin1Char('\\')) o += QLatin1String("\\\\");
+                else if (ch.unicode() < 0x20) ;
+                else o += ch;
+            }
+            return o;
+        };
+        auto snbtJson = [](const QString& json)  // a JSON text component quoted into an SNBT string
+        {
+            QString o = QLatin1Char('"');
+            for (const QChar ch : json)
+            {
+                if (ch == QLatin1Char('"')) o += QLatin1String("\\\"");
+                else if (ch == QLatin1Char('\\')) o += QLatin1String("\\\\");
+                else o += ch;
+            }
+            return o + QLatin1Char('"');
+        };
+        // the name the map wrote on the stop; an anonymous one is numbered (a per-world number
+        // cannot be keyed into the ru table, so this line carries both languages itself)
+        auto stopLabel = [russian](const TpStop& t, int id)
+        {   if (!t.name.isEmpty()) return t.name;
+            return russian ? QStringLiteral("Остановка %1").arg(id) : QStringLiteral("Stop %1").arg(id);
+        };
+        // the shared ride of both formats: the ticket's number calls the shelter, both end the same
+        QString exec = QStringLiteral("# the step out at the chosen shelter\n"
+                                      "scoreboard players set #tp_done osmc_enc 0\n");
+        for (int i = 0; i < kTp; ++i)
+            exec += QStringLiteral("execute if score #tpid osmc_enc matches %1 run function osmc_enc:tp/go%1\n").arg(i + 1);
+        exec += QStringLiteral(
+            "execute if score #tp_done osmc_enc matches 1 run effect give @s minecraft:darkness 2 0 true\n"
+            "execute if score #tp_done osmc_enc matches 1 at @s run playsound minecraft:entity.enderman.teleport master @s ~ ~ ~ 0.7 0.9\n");
+        add(fn + QStringLiteral("tp/exec.mcfunction"), exec.toUtf8());
+        for (int i = 0; i < kTp; ++i)
+        {
+            const TpStop& t = tpStops.at(i);
+            QString go = QStringLiteral("# stop %1 of the city's network (docs/city-encounters.md)\n").arg(i + 1);
+            if (legacy121)                                    // the ticket was the trade's result — the ride eats it
+                go += QStringLiteral("clear @s minecraft:paper[custom_data={osmc_tp:%1}] 1\n").arg(i + 1);
+            go += QStringLiteral("tp @s %1.5 %2 %3.5\n"
+                                 "scoreboard players set #tp_done osmc_enc 1\n")
+                      .arg(t.x).arg(t.y).arg(t.z);
+            add(fn + QStringLiteral("tp/go%1.mcfunction").arg(i + 1), go.toUtf8());
+        }
+        if (!legacy121)
+        {
+            QString dlg = QStringLiteral("{\"type\":\"minecraft:multi_action\",\"title\":{\"text\":\"Bus stops\"},"
+                                         "\"pause\":false,\"columns\":2,\"actions\":[");
+            for (int i = 0; i < kTp; ++i)
+            {
+                const TpStop& t = tpStops.at(i);
+                if (i) dlg += QLatin1Char(',');
+                dlg += QStringLiteral("{\"label\":\"%1\",\"tooltip\":[{\"text\":\"%2\",\"color\":\"gray\"},"
+                                      "{\"text\":\"one emerald\",\"color\":\"green\"}],"
+                                      "\"action\":{\"type\":\"run_command\",\"command\":\"trigger osmc_tp set %3\"}}")
+                          .arg(escJson(stopLabel(t, i + 1)),
+                               escJson(QStringLiteral("X: %1 Z: %2").arg(t.x).arg(t.z)))
+                          .arg(i + 1);
+            }
+            dlg += QStringLiteral("],\"exit_action\":{\"label\":{\"text\":\"Close\"}}}");
+            add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/dialog/stops.json"), dlg.toUtf8());
+            // a live 26.x server refused every conditions shape of this trigger (its "entity" field
+            // dispatches the "type" key through the loot-condition registry - neither the entity id,
+            // a compound predicate nor a loot-condition list parses; triaged on the real server);
+            // the advancement stays as bare as the proven calm_trade one and catches ANY interaction-
+            // entity click, the guard in tp/open decides - and in an OSMC world the only interaction
+            // entities are the shelters' own click boxes anyway
+            add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/advancement/tp_click.json"), QByteArray(
+                "{\"criteria\":{\"click\":{\"trigger\":\"minecraft:player_interacted_with_entity\"}},"
+                "\"rewards\":{\"function\":\"osmc_enc:tp/open\"}}"));
+            add(fn + QStringLiteral("tp/open.mcfunction"), QByteArray(
+                "# a hand tapped the shelter: the whole network of stops opens in front of the rider\n"
+                "# (the advancement carries no conditions, so a tap of a stranger's interaction far\n"
+                "# from the network rides nobody - only a rider standing by a shelter's box is heard)\n"
+                "advancement revoke @s only osmc_enc:tp_click\n"
+                "execute at @s unless entity @e[type=minecraft:interaction,tag=osmc_tp_click,distance=..8] run return 0\n"
+                "dialog show @s osmc_enc:stops\n"));
+            load += QStringLiteral("scoreboard objectives add osmc_tp trigger\n"
+                                   "scoreboard players enable @a osmc_tp\n");
+            cycle += QStringLiteral("scoreboard players enable @a osmc_tp\n");
+            tickTp = QStringLiteral(
+                "execute as @a[scores={osmc_tp=1..}] at @s run function osmc_enc:tp/pick\n");
+            add(fn + QStringLiteral("tp/pick.mcfunction"), QStringLiteral(
+                "# a button of the menu: the ride is paid by an emerald and ends at the chosen shelter\n"
+                "scoreboard players operation #tpid osmc_enc = @s osmc_tp\n"
+                "scoreboard players reset @s osmc_tp\n"
+                "scoreboard players enable @s osmc_tp\n"
+                // a /trigger typed far away from any shelter rides nobody
+                "execute unless entity @e[type=minecraft:interaction,tag=osmc_tp_click,distance=..8] run return 0\n"
+                "execute unless score #tpid osmc_enc matches 1..%1 run return 0\n"
+                "execute store result score #tp_paid osmc_enc run clear @s minecraft:emerald 1\n"
+                "execute if score #tp_paid osmc_enc matches 0 run return run function osmc_enc:tp/poor\n"
+                "execute if score #tpid osmc_enc matches 1.. run function osmc_enc:tp/exec\n")
+                .arg(kTp).toUtf8());
+            add(fn + QStringLiteral("tp/poor.mcfunction"), QByteArray(
+                "# no emerald in the pocket: the ride declines, audibly\n"
+                "playsound minecraft:villager.no master @s ~ ~ ~ 0.7 1.0\n"
+                "title @s actionbar {\"text\":\"You need one emerald for the ride\",\"color\":\"red\"}\n"));
+        }
+        else
+        {   // the clerk is a level 5 librarian (NoAI keeps his list exactly as the city wrote it);
+            // his menu is the stop list, one emerald buys a ticket marked with the stop's number
+            add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/advancement/tp_buy.json"), QByteArray(
+                "{\"criteria\":{\"buy\":{\"trigger\":\"minecraft:villager_trade\","
+                "\"conditions\":{\"villager\":{\"type\":\"minecraft:villager\","
+                "\"nbt\":\"{Tags:[\\\"osmc_tp_vendor\\\"]}\"}}}},"
+                "\"rewards\":{\"function\":\"osmc_enc:tp/onbuy\"}}"));
+            // "at @s" matters: without it the distance check and the summon inside tp/new resolve at the
+            // server's command origin, so every booth would bury its clerk under (0,0,0) instead of hiring
+            // one at its own shelter
+            cycle += QStringLiteral(
+                "execute as @e[type=minecraft:marker,tag=osmc_tp_kiosk] at @s unless entity "
+                "@e[type=minecraft:villager,tag=osmc_tp_vendor,distance=..6] run function osmc_enc:tp/new\n");
+            add(fn + QStringLiteral("tp/new.mcfunction"), QByteArray(
+                "# the booth hires a clerk whenever its own vanished (never born, stolen, zombified)\n"
+                "summon minecraft:villager ~ ~ ~ {NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,"
+                "Tags:[\"osmc_tp_vendor\",\"osmc_tp_new\"],VillagerData:{profession:\"minecraft:librarian\","
+                "level:5,type:\"minecraft:plains\"},Offers:{Recipes:[]},"
+                "CustomName:'{\"text\":\"Ticket clerk\",\"color\":\"aqua\"}'}\n"
+                "execute as @e[type=minecraft:villager,tag=osmc_tp_new] run function osmc_enc:tp/fill\n"
+                "tag @e[type=minecraft:villager,tag=osmc_tp_new] remove osmc_tp_new\n"));
+            QString fill = QStringLiteral(
+                "# one trade per stop of the city (the exporter wrote the list when the world was\n"
+                "# born); maxUses keeps a line from ever selling out\n");
+            for (int i = 0; i < kTp; ++i)
+            {
+                const TpStop& t = tpStops.at(i);
+                fill += QStringLiteral(
+                    "data modify entity @s Offers.Recipes append value "
+                    "{buy:{id:\"minecraft:emerald\",count:1},sell:{id:\"minecraft:paper\",count:1,components:{"
+                    "\"minecraft:custom_name\":%1,\"minecraft:lore\":[%2,%3],"
+                    "\"minecraft:custom_data\":{osmc_tp:%4}}},"
+                    // weight has no default in the 1.21.0 trade codec (the menu drops such lines), while
+                    // newer games simply ignore the field
+                    "maxUses:999999,xp:0,uses:0,rewardExp:0b,demand:0,weight:1,priceMultiplier:0.0F,specialPrice:0}\n")
+                    .arg(snbtJson(QStringLiteral("{\"text\":\"%1\"}").arg(escJson(stopLabel(t, i + 1)))),
+                         snbtJson(QStringLiteral("{\"text\":\"X: %1 Z: %2\",\"color\":\"gray\"}").arg(t.x).arg(t.z)),
+                         snbtJson(QStringLiteral("{\"text\":\"one emerald\",\"color\":\"green\"}")))
+                    .arg(i + 1);
+            }
+            add(fn + QStringLiteral("tp/fill.mcfunction"), fill.toUtf8());
+            QString buy = QStringLiteral(
+                "# the clerk sold a ticket (the trade itself ate the emerald); the ticket's hidden\n"
+                "# mark names the shelter, and the ride runs the shared exec of both formats\n"
+                "advancement revoke @s only osmc_enc:tp_buy\n"
+                "scoreboard players set #tpid osmc_enc 0\n");
+            for (int i = 0; i < kTp; ++i)
+                buy += QStringLiteral(
+                    "execute if score #tpid osmc_enc matches 0 if entity @s[nbt={Inventory:[{id:\"minecraft:paper\","
+                    "components:{\"minecraft:custom_data\":{osmc_tp:%1}}}]}] run scoreboard players set #tpid osmc_enc %1\n")
+                    .arg(i + 1);
+            buy += QStringLiteral("execute if score #tpid osmc_enc matches 1.. run function osmc_enc:tp/exec\n");
+            add(fn + QStringLiteral("tp/onbuy.mcfunction"), buy.toUtf8());
+        }
     }
 
     add(fn + QStringLiteral("load.mcfunction"), load.toUtf8());
@@ -3879,7 +4279,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                        "execute if score #tsync osmc_enc_t matches 20.. run function osmc_enc:time/sync\n"
                        "execute if score #tsync osmc_enc_t matches 20.. run scoreboard players set #tsync osmc_enc_t 0\n")
             + tickGlass.toUtf8() + tickKill.toUtf8() + tickFob.toUtf8() + tickJack.toUtf8() + tickBats.toUtf8()
-            + tickScare.toUtf8());
+            + tickScare.toUtf8() + tickLake.toUtf8() + tickTp.toUtf8());
     add(fn + QStringLiteral("cycle.mcfunction"), cycle.toUtf8());
     add(fn + QStringLiteral("time/sync.mcfunction"),
         QByteArray("# the game clock as the pack sees it, one call every 20 ticks: /time commands\n"
@@ -3895,7 +4295,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
         // 26.x made these REQUIRED of every dimension_type (1.21.x takes them as the same defaults):
         // no dragon, no scaling, the overworld's own fire line; the void biome has no spawn entries
         // and the two light limits are 0 on top of that - the fog never bites
-        "\"coordinate_scale\":1.0,\"has_ender_dragon_fight\":false,"
+        "\"coordinate_scale\":1.0,\"has_ender_dragon_fight\":false,\"ultrawarm\":false,"
         "\"infiniburn\":\"#minecraft:infiniburn_overworld\","
         "\"monster_spawn_light_level\":0,\"monster_spawn_block_light_limit\":0}"));
     add(QStringLiteral("datapacks/osmc_enc/data/minecraft/tags/function/load.json"),
@@ -3903,12 +4303,13 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     add(QStringLiteral("datapacks/osmc_enc/data/minecraft/tags/function/tick.json"),
              QByteArray("{\"values\":[\"osmc_enc:tick\"]}"));
     add(QStringLiteral("datapacks/osmc_enc/pack.mcmeta"), legacy121
-        // every key of both naming styles (the game itself writes its overlays this way since 1.21,
-        // see the tmc_tall pack): 1.21.x reads "supported_formats", 26.x reads "min/max_format"
+        // 1.21.x needs "pack_format" and a "supported_formats" covering the game when min_format is
+        // below 82; 26.x rejects "supported_formats" entirely (deprecated from format 82), so the
+        // 26.x branch carries only the modern min/max pair, like the tmc_lairs pack
         ? QByteArray("{\"pack\":{\"description\":\"OSMC: random city events over the exported places\","
                      "\"pack_format\":48,\"supported_formats\":{\"min_inclusive\":48,\"max_inclusive\":100},"
                      "\"min_format\":[48,0],\"max_format\":[100,2147483647]}}")
         : QByteArray("{\"pack\":{\"description\":\"OSMC: random city events over the exported places\","
-                     "\"pack_format\":101,\"supported_formats\":{\"min_inclusive\":101,\"max_inclusive\":121},"
-                     "\"min_format\":[101,0],\"max_format\":[121,2147483647]}}"));
+                     "\"pack_format\":101,"
+                     "\"min_format\":[101,0],\"max_format\":[2147483647,2147483647]}}"));
 }

@@ -42,6 +42,7 @@
 #include <QRect>
 #include <QRegularExpression>
 #include <QPointF>
+#include <QMap>
 #include <QSet>
 #include <QThread>
 #include <QThreadPool>
@@ -97,11 +98,14 @@ private:
     struct ParkSite { QSet<ColKey> cols; QVector<QVector<QPointF>> rings; };   // rdcpol: the patch and the outlines (block coordinates)
     enum SpotModel : int { kStatue = 1, kStele = 2, kFountain = 3, kTower = 4, kComposter = 5,
                            kLightPole = 6, kBench = 7, kSculpture = 8, kBusStop = 9 };
-    struct SpotSite { int x, z, model; };
+    struct SpotSite { int x, z, model; QString name; };   // name: the point's own OSM name (the NAME column), empty — none
     struct LampRec { int x, y, z;            // the lamp post's base cell (its plinth)
                      int lx, ly, lz;         // the cell the light itself hangs in / stands on
                      int style; };           // EncPack::kLightMast / kLightHanging / kLightStanding
     QVector<LampRec> lampSites;               // the street and park lamp posts of buildStreetFurniture
+                                              // (recorded always; the anchors bake only with the pack on)
+    QSet<ColKey> lampCols;                    // the columns a generated lamp post stands on (its base + the road
+                                              // wing): a bus-stop shelter clears such posts off its way (a user request)
     struct PortalForest { QVector<ColSpan> spans; double areaM2; quint32 h; };
     struct ParkCand { int cx, cz; double areaM2; quint32 h; };
     struct RoadJob
@@ -213,6 +217,7 @@ private:
     QSet<ColKey> noTreePadCols;       // the columns of apiaries and farms (csrpol 52400000/52100000): we do not plant trees there
     QVector<int> padCode;             // the CODE of the plate object (53700000/53710000 — sports/children's: we place equipment)
     QVector<SpotSite> spots;
+    QVector<EncPack::TpStop> tpStops;                     // built bus-stop shelters — the stop-teleport network (the whole city, no caps)
     QSet<ColKey> swampCols;
     QHash<ColKey, quint8> lcapCol;                      // lcapol "grounds" overlay: 1 — bare rock (22410000), 2 — forced sand (72251100)
     struct OverlayPoly                                  // a contour of the game-effect overlay ("prison" / "military base"), pre-scanned before voxelization
@@ -813,7 +818,7 @@ bool ExportRun::writeZip()
     // The world is taller than vanilla (see export/worldy.h): the game only honours that with the dimension_type
     // override, so EVERY exported world carries the small "tmc_tall" datapack. Flat cities are untouched by it;
     // mountainous DSMs (a 700 m ridge) stay a mountain instead of being squashed into a 150-block bump.
-    addTallWorldDatapack(addEntry);
+    addTallWorldDatapack(addEntry, legacy);
     if (world.locateDatapack && (!lairSet.placed.isEmpty() || !portalStarts.isEmpty() || !tplInst.isEmpty()
                                  || carTntCores > 0))             // cars with TNT cores alone also need the pack (the punch trap)
     {
@@ -824,8 +829,20 @@ bool ExportRun::writeZip()
                                                  "\"structures\":[{\"structure\":\"%2\",\"weight\":1}]}").arg(salt).arg(tplInst[ti].id).toUtf8();
             addEntry(QStringLiteral("datapacks/tmc_lairs/data/tmc/worldgen/structure_set/tpl_%1_%2.json").arg(tplInst[ti].id.section(QLatin1Char(':'), -1)).arg(ti), js);
         }
-        addEntry(QStringLiteral("datapacks/tmc_lairs/pack.mcmeta"),
-                QByteArray("{\"pack\":{\"description\":\"OSMC: strongholds, ancient cities and ruined portals located; punched car TNT detonates\",\"min_format\":82,\"max_format\":121}}"));
+        addEntry(QStringLiteral("datapacks/tmc_lairs/pack.mcmeta"), legacy
+                // 1.21.x REQUIRES "pack_format" in every pack (1.21.0 rejects the metadata without it
+                // and the whole pack dies) and demands "supported_formats" whenever the declared range
+                // dips below 82; from format 82 the same key is a fatal deprecated one, so the 26.x
+                // branch carries only pack_format 101 + the modern min/max_format arrays (the game
+                // once logged "Error reading pack metadata, attempting fallback type" over a
+                // non-array min/max pair here)
+                ? QByteArray("{\"pack\":{\"description\":\"OSMC: strongholds, ancient cities and "
+                             "ruined portals located; punched car TNT detonates\",\"pack_format\":48,"
+                             "\"supported_formats\":{\"min_inclusive\":48,\"max_inclusive\":100},"
+                             "\"min_format\":[48,0],\"max_format\":[100,2147483647]}}")
+                : QByteArray("{\"pack\":{\"description\":\"OSMC: strongholds, ancient cities and "
+                             "ruined portals located; punched car TNT detonates\",\"pack_format\":101,"
+                             "\"min_format\":[101,0],\"max_format\":[2147483647,2147483647]}}"));
         // ruined portals in forests: each gets its own structure_set with a salt at which the cell position coincides with the start chunk (/locate structure minecraft:ruined_portal)
         for (int pi = 0; pi < portalStarts.size(); ++pi)
         {
@@ -883,7 +900,19 @@ bool ExportRun::writeZip()
         encProps.erase(std::remove_if(encProps.begin(), encProps.end(), [this](const EncPack::Prop& p)
                                       { return !writeSet.contains(pairKey(p.x >> 4, p.z >> 4)); }), encProps.end());
         EncPack::capProps(encProps);
-        EncPack::build(addEntry, off, encProps, encBook, legacy, world.encountersRussian);
+        // the stop-teleport network is NOT capped like the events: a rider chooses between the whole
+        // city. Outside-boundary stops leave (their shelters were not written), and past the menu's
+        // scroll limit the list thins by a uniform stride, so a huge city keeps stops all over it
+        tpStops.erase(std::remove_if(tpStops.begin(), tpStops.end(), [this](const EncPack::TpStop& t)
+                                     { return !writeSet.contains(pairKey(t.x >> 4, t.z >> 4)); }), tpStops.end());
+        if (tpStops.size() > 256)
+        {   QVector<EncPack::TpStop> keep; keep.reserve(tpStops.size());
+            const int stride = tpStops.size() / 256 + 1;
+            for (int i = 0; i < tpStops.size(); i += stride)
+                keep.append(tpStops[i]);
+            keep.swap(tpStops);
+        }
+        EncPack::build(addEntry, off, encProps, tpStops, encBook, legacy, world.encountersRussian);
     }
     regionDir = legacy ? QStringLiteral("region/")
                                      : QStringLiteral("dimensions/minecraft/overworld/region/");
@@ -918,6 +947,17 @@ bool ExportRun::writeZip()
                 m.tags << QStringLiteral("osmc.enc") << QLatin1String(EncPack::kKindTag[p.kind])
                        << QStringLiteral("osmc.p%1").arg(p.idx);
                 encByChunk[pairKey(p.x >> 4, p.z >> 4)].append(m);
+            }
+            // the stop-teleport buttons (docs/city-encounters.md): 1.21.x gets an invisible marker the
+            // cycle hangs a ticket clerk on; 26.x gets an "interaction" click box the menu advancement
+            // catches (its own entity, no marker next to it — the click guard selects the box itself)
+            for (const EncPack::TpStop& t : tpStops)
+            {
+                EncMarker m;
+                m.x = t.bx; m.y = t.by; m.z = t.bz;
+                m.tags << (legacy ? QStringLiteral("osmc_tp_kiosk") : QStringLiteral("osmc_tp_click"));
+                m.click = !legacy;
+                encByChunk[pairKey(m.x >> 4, m.z >> 4)].append(m);
             }
             for (auto it = encByChunk.constBegin(); it != encByChunk.constEnd(); ++it) entChunks.insert(it.key());
         }
@@ -1073,7 +1113,7 @@ void ExportRun::buildPointObjects()
                         qQuartz = blk("minecraft:quartz_block"), qPCalc = blk("minecraft:polished_calcite"),
                         qGlow = blk("minecraft:glowstone");
             static const quint16 kStairs[4] = { IdStoneStairsN, IdStoneStairsE, IdStoneStairsS, IdStoneStairsW };
-            int nPlaced = 0, nSkipped = 0;
+            int nPlaced = 0, nSkipped = 0, nPreSkip = 0, nBoxBusy = 0, nLampDrop = 0;
             // Roadside greenery (leaves, plants, carpets, vines) does not forbid the install: it is
             // sheared off inside the object footprint. A trunk (log) or anything built stays a blocker.
             auto clearVeg = [&](int x0, int x1, int y0, int y1, int z0, int z1)
@@ -1094,7 +1134,10 @@ void ExportRun::buildPointObjects()
             for (const SpotSite& sp : spots)
             {
                 const qint64 ck = pairKey(sp.x, sp.z);
-                if (colWater.contains(ck) || roadCols.contains(ck)) { ++nSkipped; continue; }   // a pit/roadway under the object
+                // a pit under the object rules it out; the roadway rules out everything BUT a bus stop -
+                // the OSM node of a stop lies on the roadway as a rule while the shelter stands off it
+                // (a user request: the stop is higher than the road), the other objects keep the road ban
+                if (colWater.contains(ck) || (roadCols.contains(ck) && sp.model != kBusStop)) { ++nSkipped; ++nPreSkip; continue; }
                 const int gy = surfaceTop(ck) + 1;
                 if (gy + 40 > kWorldMaxY) continue;
                 // the highest solid non-vegetation block of the column: for a tower — the roof to grow from,
@@ -1390,7 +1433,9 @@ void ExportRun::buildPointObjects()
                 case kBusStop:                                           // a BUS STOP SHELTER: 5x3, the long side along the road (requests)
                 {   // the open side looks at the nearest MOTOR road (a ring up to 10 blocks; pedestrian and bike
                     // paths do not count — a user request; an ordinary roadway is only a fallback), else by hash;
-                    // the shelter is shifted OFF the road — 2..3 blocks away from the node, the footprint must be free
+                    // the shelter is shifted OFF the road — 2..5 blocks away from the node (the farther tries
+                    // spare the strip-edge furniture); the roadway under the box no longer forbids it, and a
+                    // generated lamp post steps off the shelter's way entirely (a user request)
                     static const int kD[4][2] = { {0, -1}, {1, 0}, {0, 1}, {-1, 0} };    // N/E/S/W (kDirNames order)
                     int od = -1;
                     for (int r = 1; r <= 10 && od < 0; ++r)
@@ -1403,34 +1448,105 @@ void ExportRun::buildPointObjects()
                     const int rx = kD[od][0], rz = kD[od][1];             // the roadway direction (the open side faces it)
                     const bool alongX = (rz != 0);                        // the road runs N/S — the 5-block side lies along X
                     bool built = false;
-                    for (int sh = 2; sh <= 3 && !built; ++sh)
+                    int gyB = gy - 1;
+                    // the shelter is higher than a tree (a user request): the trunk leaves column by
+                    // column together with the crown it held — a bare crown over the roof is no furniture
+                    auto fellTree = [&](int x, int z)
+                    {
+                        bool trunk = false;
+                        for (int y = gyB; y <= gyB + 30 && !trunk; ++y)
+                        {
+                            const quint16 b = store.get(x, y, z);
+                            if (!b || b == IdAir || !isVegBlockId(b)) continue;
+                            const QString bn = blockName(b);
+                            if (bn.contains(QLatin1String("_log")) || bn.contains(QLatin1String("stem"))) trunk = true;
+                        }
+                        if (!trunk) return;
+                        for (int fx = x - 3; fx <= x + 3; ++fx)
+                            for (int fz = z - 3; fz <= z + 3; ++fz)
+                                for (int y = gyB - 2; y <= gyB + 30; ++y)
+                                {
+                                    const quint16 b = store.get(fx, y, fz);
+                                    if (!b || b == IdAir) continue;
+                                    if (fx == x && fz == z) { store.erase(fx, y, fz); continue; }   // the trunk's own column goes clean
+                                    const QString bn = blockName(b);
+                                    if (bn.contains(QLatin1String("leaves")) || bn.contains(QLatin1String("vine")))
+                                        store.erase(fx, y, fz);
+                                }
+                    };
+                    // a generated lamp post is no obstruction either (a user request): the whole post steps
+                    // off — base and road wing columns go clean, and the encounter anchors of that post with
+                    // it (the kEpLamp bake below reads lampSites AFTER this loop)
+                    auto dropLampAt = [&](int fx, int fz)
+                    {
+                        for (int i = lampSites.size() - 1; i >= 0; --i)
+                        {
+                            const LampRec& lr = lampSites[i];
+                            if ((lr.x != fx || lr.z != fz) && (lr.lx != fx || lr.lz != fz)) continue;
+                            for (const qint64 lk : { pairKey(lr.x, lr.z), pairKey(lr.lx, lr.lz) })
+                            {
+                                const int ty = surfaceTop(lk) + 1;
+                                for (int y = ty; y <= gyB + 16 && y <= 254; ++y)
+                                    if (store.get(keyFirst(lk), y, keySecond(lk)) != IdAir)
+                                        store.erase(keyFirst(lk), y, keySecond(lk));
+                                lampCols.remove(lk);
+                            }
+                            lampSites.removeAt(i);
+                            ++nLampDrop;
+                        }
+                    };
+                    for (int sh = 2; sh <= 5 && !built; ++sh)
                     {
                         const int bx0 = sp.x - rx * sh, bz0 = sp.z - rz * sh;   // the box stands OFF the road, behind the node
                         const int ax = alongX ? 2 : 1, az = alongX ? 1 : 2;     // 5 blocks along the road, 3 across it
                         // the FLOOR IS THE GROUND SURFACE ITSELF (a request: flush, no raised plinth): the paving
                         // replaces the turf of the highest footprint level, low columns are raised to it
-                        int gyB = gy - 1;
+                        gyB = gy - 1;
                         bool have = true;
                         for (int dx = -ax; dx <= ax && have; ++dx)
                             for (int dz = -az; dz <= az && have; ++dz)
                             {
                                 const qint64 bk = pairKey(bx0 + dx, bz0 + dz);
-                                if (colWater.contains(bk) || roadCols.contains(bk) || colMin.contains(bk)
-                                    || railColsAll.contains(bk)
+                                // a roadway under the box does not forbid it — the stop paves it over (the colMin
+                                // of a road column is the road's own level, so only a BUILDING's colMin forbids here)
+                                if (colWater.contains(bk) || railColsAll.contains(bk)
+                                    || (colMin.contains(bk) && !roadCols.contains(bk))
                                     || !ground.contains(pairKey((bx0 + dx) >> 4, (bz0 + dz) >> 4))) have = false;
                             }
                         if (have)
                             for (int dx = -ax; dx <= ax; ++dx)            // the paving level — the highest column
                                 for (int dz = -az; dz <= az; ++dz)
                                     gyB = std::max(gyB, surfaceTop(pairKey(bx0 + dx, bz0 + dz)));
-                        if (have)
-                            clearVeg(bx0 - ax, bx0 + ax, gyB, gyB + 4, bz0 - az, bz0 + az);   // leaves and bushes off the box
-                        bool free = have;
-                        for (int dx = -ax; dx <= ax && free; ++dx)
+                        bool free = have;                                  // a clearable thing yields to the stop,
+                        for (int dx = -ax; dx <= ax && free; ++dx)         // a built one (a bench, a neighbouring object) forbids the box
                             for (int dz = -az; dz <= az && free; ++dz)
+                            {
+                                const bool onRoad = roadCols.contains(pairKey(bx0 + dx, bz0 + dz));
+                                const bool lampCell = lampCols.contains(pairKey(bx0 + dx, bz0 + dz));   // a generated post steps off below
                                 for (int dy = 0; dy <= 4 && free; ++dy)
-                                    if (store.get(bx0 + dx, gyB + dy, bz0 + dz) != IdAir) free = false;
+                                {
+                                    const quint16 b = store.get(bx0 + dx, gyB + dy, bz0 + dz);
+                                    if (!b || b == IdAir || isVegBlockId(b)) continue;    // swept away when the box is won
+                                    if (lampCell) continue;                              // posts, plinth and the lantern under the wing
+                                    const QString bn = blockName(b);
+                                    if (bn.contains(QLatin1String("_log")) || bn.contains(QLatin1String("stem"))) continue;  // felled below
+                                    if (onRoad && dy <= 1) continue;       // the marking/curb carpet of the paved-over roadway
+                                    free = false;
+                                }
+                            }
                         if (!free) continue;
+                        for (int dx = -ax; dx <= ax; ++dx)                 // the won box: the trees fall, the roadway
+                            for (int dz = -az; dz <= az; ++dz)             // surface (its carpets, low slabs) steps off it
+                            {
+                                fellTree(bx0 + dx, bz0 + dz);
+                                if (lampCols.contains(pairKey(bx0 + dx, bz0 + dz)))
+                                    dropLampAt(bx0 + dx, bz0 + dz);       // the lamp posts of the strip edge give way too
+                                if (!roadCols.contains(pairKey(bx0 + dx, bz0 + dz))) continue;
+                                for (int y = gyB - 3; y <= gyB + 1; ++y)
+                                    if (store.get(bx0 + dx, y, bz0 + dz) != IdAir) store.erase(bx0 + dx, y, bz0 + dz);
+                            }
+                        clearVeg(bx0 - ax, bx0 + ax, gyB, gyB + 14, bz0 - az, bz0 + az);   // leaves and bushes off the box,
+                                                                                           // the crown tops above the roof too
                         for (int dx = -ax; dx <= ax; ++dx)                 // the floor: the paving replaces the surface
                             for (int dz = -az; dz <= az; ++dz)             // block of the ground (flush join with the terrain)
                             {
@@ -1453,9 +1569,26 @@ void ExportRun::buildPointObjects()
                         ++nPlaced;
                         if (world.encounters)   // cat_council anchor: the open node cell in front of the shelter
                         {   EncPack::Prop ep; ep.kind = EncPack::kEpBusStop; ep.x = sp.x; ep.y = gy; ep.z = sp.z;
-                            ep.dir = od >= 0 ? od : 0; encProps.append(ep); }
+                            ep.dir = od >= 0 ? od : 0; encProps.append(ep);
+                            // the stop-teleport network: every BUILT shelter becomes a ticket office to
+                            // every other one; the rider steps out at the node cell, the menu button / the
+                            // clerk stands in the shelter's open center; the step-out cell is cleared too
+                            fellTree(sp.x, sp.z);                          // a tree must not wall the exit either
+                            dropLampAt(sp.x, sp.z);                        // nor a lamp post stand in the step-out cell
+                            if (roadCols.contains(ck))                     // the marking carpet steps off the exit cell
+                                for (int y = gy; y <= gy + 1; ++y)
+                                {
+                                    const quint16 b = store.get(sp.x, y, sp.z);
+                                    if (b && b != IdAir && (isVegBlockId(b)
+                                        || (b >= IdCarpetBase && b < IdCarpetBase + kCarpetsCount)))
+                                        store.erase(sp.x, y, sp.z);
+                                }
+                            if (store.get(sp.x, gy, sp.z) == IdAir && store.get(sp.x, gy + 1, sp.z) == IdAir)
+                            {   EncPack::TpStop ts; ts.x = sp.x; ts.y = gy; ts.z = sp.z;
+                                ts.bx = bx0; ts.by = gyB + 1; ts.bz = bz0; ts.name = sp.name;
+                                tpStops.append(ts); } }
                     }
-                    if (!built) ++nSkipped;
+                    if (!built) { ++nSkipped; ++nBoxBusy; }
                     break;
                 }
                 default:
@@ -1463,8 +1596,11 @@ void ExportRun::buildPointObjects()
                     break;
                 }
             }
-            char buf[128];
-            snprintf(buf, sizeof buf, "3.575 point objects: placed %d, skipped %d", nPlaced, nSkipped);
+            char buf[192];
+            snprintf(buf, sizeof buf,
+                     "3.575 point objects: placed %d, skipped %d (node in water/on a roadway %d, shelter boxes busy %d,"
+                     " lamps cleared %d)",
+                     nPlaced, nSkipped, nPreSkip, nBoxBusy, nLampDrop);
             tmcStepLog(buf);
         }
     }
@@ -1981,6 +2117,49 @@ void ExportRun::buildPointObjects()
             }
             encProps.append(ep);
         }
+        // warning_sign (a user request): the sign anchors are their own kind — under a station hall the
+        // route cells stand in the hall's floor slab (solid), so the sign walks out of the hall along
+        // the chain until store really shows the dug tunnel (docs/city-encounters.md)
+        for (int hi = 0; hi < metroHalls.size(); ++hi)
+        {
+            const QPoint& hc = metroHalls[hi].first;
+            const int fyH = metroHalls[hi].second;
+            int bTi = -1, bCi = -1, bD = 15;                    // the same hall-over-chain match as last_train
+            for (int ti = 0; ti < metroRunChains.size(); ++ti)
+                for (int ci = 0; ci < metroRunChains[ti].size(); ++ci)
+                {
+                    if (qAbs(metroRunFy[ti][ci] - fyH) > 3) continue;   // another deck - not this line
+                    const QPoint& c = metroRunChains[ti][ci];
+                    const int d = qMax(qAbs(c.x() - hc.x()), qAbs(c.y() - hc.y()));
+                    if (d < bD) { bD = d; bTi = ti; bCi = ci; }
+                }
+            if (bTi < 0) continue;
+            const QVector<QPoint>& chain = metroRunChains[bTi];
+            const QVector<int>& fyv = metroRunFy[bTi];
+            // the hall sits on the line in a floor slab a few rows thick and the chain runs on through
+            // it — those cells read solid until the tube opens past the hall's edge; the sign takes the
+            // first open cell walking out of the hall along the side of the line the dig left open,
+            // its neighbour gives the turn, the side's farthest open cell is where the rider's trigger stands
+            auto openAt = [&](int ci)
+            { return store.get(chain[ci].x(), fyv[ci] + 2, chain[ci].y()) == IdAir; };
+            QVector<int> ahead, behind;                       // open cells outward from the hall, both ways
+            for (int ci = bCi; ci < chain.size(); ++ci)
+                if (openAt(ci))
+                    ahead << ci;
+            for (int ci = bCi - 1; ci >= 0; --ci)
+                if (openAt(ci))
+                    behind << ci;
+            const QVector<int>& side = ahead.size() >= behind.size() ? ahead : behind;
+            if (side.size() < 2) continue;                    // no dug tube on either side of this hall - no sign
+            EncPack::Prop ep; ep.kind = EncPack::kEpSign;
+            ep.x = hc.x(); ep.y = fyH + 1; ep.z = hc.y();     // the marker watches the hall from its floor
+            const int i0 = side.first(), i1 = side.value(1), i2 = side.last();
+            EncPack::Cell c0; c0.x = chain[i0].x(); c0.y = fyv[i0] + 2; c0.z = chain[i0].y();
+            EncPack::Cell c1; c1.x = chain[i1].x(); c1.y = fyv[i1] + 2; c1.z = chain[i1].y();
+            EncPack::Cell c2; c2.x = chain[i2].x(); c2.y = fyv[i2] + 2; c2.z = chain[i2].y();
+            ep.cells << c0 << c1 << c2;                       // the sign, its neighbour, the far end
+            encProps.append(ep);
+        }
         // floor_half: the tall houses reported the lining cells of their stairwell themselves;
         // the exporter only turns them into props (cells[0] is the door's lower cell, [1] the upper)
         for (const HalfDoorSite& hd : halfDoors)
@@ -1991,6 +2170,223 @@ void ExportRun::buildPointObjects()
             EncPack::Cell c1; c1.x = hd.x; c1.y = hd.y + 1; c1.z = hd.z; c1.id = hd.idHigh;
             ep.cells << c0 << c1;
             encProps.append(ep);
+        }
+        // dead_camp (a user request): the camps the exporter cut out of real worlds kept no fire —
+        // the pack lights one at the camp's middle at night. The anchor: the first floor with two
+        // free cells above it, spiralling ring by ring from the patch center; the fire cell itself
+        // stays air at export time — the event owns it
+        {
+            QVector<EncPack::Prop> campProps;
+            for (const PatchPlace& pp : patchPlaces)
+            {
+                const PaleDonor& pd = patchesLoaded[pp.pi];
+                if (!pd.name.contains(QLatin1String("camp"))) continue;
+                const int cx = pp.x0 + pd.W / 2, cz = pp.z0 + pd.H / 2;
+                bool found = false;
+                for (int r = 0; r <= 10 && !found; ++r)
+                    for (int uz = -r; uz <= r && !found; ++uz)
+                        for (int ux = -r; ux <= r && !found; ++ux)
+                        {
+                            if (qMax(qAbs(ux), qAbs(uz)) != r) continue;
+                            const int x = cx + ux, z = cz + uz;
+                            const qint64 ck = pairKey(x, z);
+                            if (colWater.contains(ck) || colMin.contains(ck)) continue;
+                            const int t0 = groundTopCol(x, z);
+                            int fy = 0;
+                            for (int y = t0 + 12; y >= t0 - 1; --y)
+                                if (store.get(x, y, z)) { fy = y; break; }     // the topmost solid is the camp floor
+                            if (!fy || store.get(x, fy + 1, z) || store.get(x, fy + 2, z)) continue;
+                            EncPack::Prop ep; ep.kind = EncPack::kEpCamp;
+                            ep.x = x; ep.y = fy + 1; ep.z = z;
+                            EncPack::Cell c; c.x = x; c.y = fy + 1; c.z = z;
+                            ep.cells << c;
+                            campProps.append(ep);
+                            found = true;
+                        }
+            }
+            std::sort(campProps.begin(), campProps.end(),
+                      [](const EncPack::Prop& a, const EncPack::Prop& b)
+                      { return a.x != b.x ? a.x < b.x : a.z < b.z; });
+            encProps += campProps;
+        }
+        // bridge_offerings: the decks the ground stage laid over water (the same columns, the same
+        // skips as the BRIDGES pass there). The pot cells — deck-edge cells over open water: an
+        // edge usually wears a stone railing or the marking carpet, so the offering more often than
+        // not stands on the free deck cell behind it; the first three of a deck become baked pots
+        {
+            QVector<qint64> deck;
+            for (const qint64 ck : roadCols)
+                if (colWater.contains(ck) && !elevCells.contains(ck)) deck << ck;
+            for (const qint64 ck : railColsAll)
+                if (colWater.contains(ck) && !roadCols.contains(ck) && !elevCells.contains(ck)) deck << ck;
+            std::sort(deck.begin(), deck.end());
+            QVector<qint64> cells;                                        // deck cells with water under a known column
+            for (const qint64 ck : deck)
+            {
+                const auto git = ground.constFind(pairKey(keyFirst(ck) >> 4, keySecond(ck) >> 4));
+                if (git == ground.constEnd()) continue;
+                if (git->wd[(keySecond(ck) & 15) * 16 + (keyFirst(ck) & 15)] <= 0) continue;
+                cells << ck;
+            }
+            static const int kD4[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+            QSet<qint64> cellSet;
+            for (const qint64 ck : cells) cellSet.insert(ck);
+            QSet<qint64> done;
+            QVector<EncPack::Prop> brdgProps;
+            for (const qint64 start : cells)
+            {
+                if (done.contains(start)) continue;
+                QVector<qint64> comp;                                     // one connected deck, BFS over the sorted cells
+                QList<qint64> bfs;
+                done.insert(start); bfs << start;
+                while (!bfs.isEmpty() && comp.size() < 2000)
+                {
+                    const qint64 ck = bfs.takeFirst();
+                    comp << ck;
+                    for (int d = 0; d < 4; ++d)
+                    {
+                        const qint64 nb = pairKey(keyFirst(ck) + kD4[d][0], keySecond(ck) + kD4[d][1]);
+                        if (!cellSet.contains(nb) || done.contains(nb)) continue;
+                        done.insert(nb); bfs << nb;
+                    }
+                }
+                std::sort(comp.begin(), comp.end());
+                QVector<qint64> spots;                                    // the offering cells of this deck
+                for (const qint64 ck : comp)
+                {
+                    qint64 pot = 0;
+                    bool found = false;                                   // the deck is edge toward one of the four sides
+                    for (int d = 0; d < 4 && !found; ++d)
+                    {
+                        const qint64 nb = pairKey(keyFirst(ck) + kD4[d][0], keySecond(ck) + kD4[d][1]);
+                        if (!colWater.contains(nb) || cellSet.contains(nb)) continue;
+                        for (int q = 0; q < 2 && !found; ++q)
+                        {   // the edge cell wears the railing or the road paint; behind it the deck is free
+                            const qint64 c = q ? pairKey(keyFirst(ck) - kD4[d][0], keySecond(ck) - kD4[d][1]) : ck;
+                            if (q && !cellSet.contains(c)) continue;      // behind the edge must still be the deck
+                            const auto git = ground.constFind(pairKey(keyFirst(c) >> 4, keySecond(c) >> 4));
+                            if (git == ground.constEnd()) continue;
+                            if (store.get(keyFirst(c), git->top[(keySecond(c) & 15) * 16 + (keyFirst(c) & 15)] + 1,
+                                          keySecond(c)))
+                                continue;                                 // the cell is not free for the night to fill
+                            pot = c;
+                            found = true;
+                        }
+                    }
+                    if (!found) continue;
+                    bool far = true;
+                    for (const qint64 sp : spots)
+                        if (qAbs(keyFirst(sp) - keyFirst(pot)) + qAbs(keySecond(sp) - keySecond(pot)) < 4) { far = false; break; }
+                    if (far) spots << pot;
+                    if (spots.size() >= 6) break;
+                }
+                if (spots.size() < 4) continue;
+                EncPack::Prop ep; ep.kind = EncPack::kEpBridge;
+                for (int i = 0; i < spots.size(); ++i)
+                {
+                    const int x = keyFirst(spots[i]), z = keySecond(spots[i]);
+                    const auto git = ground.constFind(pairKey(x >> 4, z >> 4));
+                    if (git == ground.constEnd()) continue;
+                    const int y = git->top[(z & 15) * 16 + (x & 15)] + 1;  // a pot stands on the deck's top
+                    if (i < 3 && !store.get(x, y, z))
+                        store.set(x, y, z, quint16(IdFlowerPotBase + i));  // dandelion, poppy, cornflower
+                    EncPack::Cell c; c.x = x; c.y = y; c.z = z;
+                    ep.cells << c;
+                }
+                if (ep.cells.isEmpty()) continue;
+                ep.x = ep.cells.first().x; ep.y = ep.cells.first().y; ep.z = ep.cells.first().z;
+                brdgProps.append(ep);
+            }
+            std::sort(brdgProps.begin(), brdgProps.end(),
+                      [](const EncPack::Prop& a, const EncPack::Prop& b)
+                      { return a.x != b.x ? a.x < b.x : a.z < b.z; });
+            encProps += brdgProps;
+        }
+        // lake_lightpath: the bottom of a big lake keeps a straight light path of baked campfires —
+        // the body is grown from its first sample over natural water, and the longest straight run
+        // of it gets every third cell a fire (up to twelve), underwater, one cell above the floor
+        {
+            QVector<EncPack::Prop> lakeProps;
+            static const int kD4L[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+            for (const WaterBodyRec& wb : waterBodies)
+            {
+                if (wb.samples.isEmpty() || wb.nCols < 100) continue;
+                if (wb.code != 31120000 && wb.code != 31131000 && wb.code != 31132000) continue;   // lakes, not rivers
+                const qint64 seed = wb.samples.first();
+                if (!colWater.contains(seed) || colWaterArt.contains(seed)) continue;
+                QVector<qint64> comp;
+                QList<qint64> bfs;
+                QSet<qint64> in;
+                in.insert(seed); bfs << seed;
+                while (!bfs.isEmpty() && comp.size() < 4096)
+                {
+                    const qint64 ck = bfs.takeFirst();
+                    comp << ck;
+                    for (int d = 0; d < 4; ++d)
+                    {
+                        const qint64 nb = pairKey(keyFirst(ck) + kD4L[d][0], keySecond(ck) + kD4L[d][1]);
+                        if (in.contains(nb) || !colWater.contains(nb) || colWaterArt.contains(nb)) continue;
+                        in.insert(nb); bfs << nb;
+                    }
+                }
+                if (comp.size() < 15) continue;
+                QMap<int, QList<int>> rows, cols;                         // x -> zs and z -> xs of the component
+                for (const qint64 ck : comp)
+                { rows[keyFirst(ck)].append(keySecond(ck)); cols[keySecond(ck)].append(keyFirst(ck)); }
+                QVector<qint64> best;                                     // the longest straight run of the lake
+                for (int pass = 0; pass < 2; ++pass)
+                {
+                    const QMap<int, QList<int>>& m = pass ? cols : rows;
+                    for (auto it = m.constBegin(); it != m.constEnd(); ++it)
+                    {
+                        QList<int> v = it.value();
+                        std::sort(v.begin(), v.end());
+                        int i = 0;
+                        while (i < v.size())
+                        {
+                            int jx = i;
+                            while (jx + 1 < v.size() && v[jx + 1] == v[jx] + 1) ++jx;
+                            if (jx - i + 1 > best.size())
+                            {
+                                best.clear();
+                                for (int q = i; q <= jx; ++q)
+                                    best << (pass ? pairKey(v[q], it.key()) : pairKey(it.key(), v[q]));
+                            }
+                            i = jx + 1;
+                        }
+                    }
+                }
+                if (best.size() < 15) continue;
+                static const quint16 kHearth = landmarkBlockId(QStringLiteral("minecraft:campfire"));
+                QVector<EncPack::Cell> fires;                             // the baked cells of one path
+                for (int i = 2; i < best.size() && fires.size() < 12; i += 3)
+                {
+                    const int x = keyFirst(best[i]), z = keySecond(best[i]);
+                    const auto git = ground.constFind(pairKey(x >> 4, z >> 4));
+                    if (git == ground.constEnd()) continue;
+                    const int col = (z & 15) * 16 + (x & 15);
+                    const int wd = git->wd[col];
+                    if (wd < 3) continue;                                 // a shallow shore is not a path under water
+                    const int y = git->top[col] - wd + 1;                 // one above the bottom, below the surface
+                    if (store.get(x, y, z) != IdAir) continue;
+                    store.set(x, y, z, kHearth);                          // no static id for a campfire: the landmark tail
+                                                                          // writes it name-only, so the server lights it by default
+                    EncPack::Cell c; c.x = x; c.y = y; c.z = z;
+                    fires << c;
+                }
+                if (fires.size() < 6) continue;
+                const EncPack::Cell& mid = fires[fires.size() / 2];
+                const auto git = ground.constFind(pairKey(mid.x >> 4, mid.z >> 4));
+                EncPack::Prop ep; ep.kind = EncPack::kEpLake;
+                ep.x = mid.x; ep.z = mid.z;
+                ep.y = git->top[(mid.z & 15) * 16 + (mid.x & 15)];        // the water surface of the middle cell
+                ep.cells = fires;
+                lakeProps.append(ep);
+            }
+            std::sort(lakeProps.begin(), lakeProps.end(),
+                      [](const EncPack::Prop& a, const EncPack::Prop& b)
+                      { return a.x != b.x ? a.x < b.x : a.z < b.z; });
+            encProps += lakeProps;
         }
         // bus13 needs no baked strip of its own: the 13 only flickers past the stop, so its places are
         // the bus stop props themselves (the same list the cat council sits in).
@@ -3804,8 +4200,8 @@ void ExportRun::buildStreetFurniture()
                 for (int dy = 1; dy <= 6; ++dy) store.set(px, y0 + dy, pz, IdFence);
                 store.set(bx, y0 + 6, bz, IdFence);          // the wing: a post sideways, toward the road
                 store.set(bx, y0 + 5, bz, IdLanternHung);    // the lantern hangs under the wing
-                if (world.encounters)                        // an anchor for blinking_lamp / local_rain / lurker
-                    lampSites.append(LampRec{ px, y0, pz, bx, y0 + 5, bz, EncPack::kLightHanging });
+                lampSites.append(LampRec{ px, y0, pz, bx, y0 + 5, bz, EncPack::kLightHanging });   // the anchor of blinking_lamp / local_rain / lurker
+                lampCols.insert(pairKey(px, pz)); lampCols.insert(pairKey(bx, bz));
                 poles.append(QPoint(px, pz));
                 break;
             }
@@ -3841,8 +4237,8 @@ void ExportRun::buildStreetFurniture()
                         store.set(px, y0, pz, IdCobbleWall);
                         for (int dy = 1; dy <= 3; ++dy) store.set(px, y0 + dy, pz, IdFence);
                         store.set(px, y0 + 4, pz, IdLanternStanding);
-                        if (world.encounters)                // a park path lamp blinks too (a standing light)
-                            lampSites.append(LampRec{ px, y0, pz, px, y0 + 4, pz, EncPack::kLightStanding });
+                        lampSites.append(LampRec{ px, y0, pz, px, y0 + 4, pz, EncPack::kLightStanding });   // a park path lamp blinks too (a standing light)
+                        lampCols.insert(pairKey(px, pz));
                         poles.append(QPoint(px, pz));
                         break;
                     }
@@ -12349,6 +12745,7 @@ static QString findTemplateAsset(const QStringList& dirs, const QString& name)
 bool ExportRun::prepareObjects()
 {
     legacy = (format == Format::Legacy121x);
+    blocksSetLegacy121(legacy);      // the 1.21.x saves carry the Pale Garden set as its oak/moss kin
 
     // Caves (a user request): we fill the underground of all generated chunks with "casts" from
     // the game world (cave_templates.bin from extract_caves.py). The loading is here — to fail at once,
@@ -13194,7 +13591,7 @@ bool ExportRun::buildObjects()
                 x0 = std::min(x0, keyFirst(ck)); x1 = std::max(x1, keyFirst(ck));
                 z0 = std::min(z0, keySecond(ck)); z1 = std::max(z1, keySecond(ck));
             }
-            spots.append(SpotSite{ int(std::lround((x0 + x1) / 2.0)), int(std::lround((z0 + z1) / 2.0)), o.model });
+            spots.append(SpotSite{ int(std::lround((x0 + x1) / 2.0)), int(std::lround((z0 + z1) / 2.0)), o.model, o.osmName });
             // the square under a point object is flat too (a statue on a slope stood on steps); its level is taken
             // in buildGround, when the terrain is ready
             flatPads.append(cols);

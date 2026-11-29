@@ -244,6 +244,10 @@ extern const QVector<CaveState>* g_caveStates;
 
 QString blockName(quint16 id);
 void blockProperties(quint16 id, QVector<QPair<QString, QString>>& out);
+//! The 1.21.x family predates the Pale Garden (the pale set came only in 1.21.4): set the flag for a
+//! legacy export and blockName/blockProperties answer with the oak/moss kin of every pale block,
+//! so a 1.21.0 save keeps the cells instead of dropping them as unknown (and its functions parse).
+void blocksSetLegacy121(bool legacy);
 quint16 nearestBlockId(const QColor& c);
 quint16 nearestCarpetId(const QColor& c);
 int paletteIndexOf(const char* name);

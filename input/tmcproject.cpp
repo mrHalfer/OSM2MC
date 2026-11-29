@@ -372,6 +372,10 @@ bool TmcProject::loadOsm(const QString& file, const QString& rulesFile, const QS
     const char* openOpts[] = { cfgOpt.constData(), nullptr };
     const char* drivers[] = { "OSM", nullptr };
     CPLSetConfigOption("OSM_COMPRESS_NODES", "YES");
+    // the driver's fast custom indexing SILENTLY drops features (whole buildings!) when the file's
+    // node/way ids are not increasing (hand-made and third-party extracts often are not; GDAL only
+    // prints "Non increasing node id") — the safe mode costs little and never loses geometry
+    CPLSetConfigOption("OSM_USE_CUSTOM_INDEXING", "NO");
     GDALDataset* ds = static_cast<GDALDataset*>(GDALOpenEx(fi.absoluteFilePath().toUtf8().constData(), GDAL_OF_VECTOR | GDAL_OF_READONLY,
                                                          drivers, openOpts, nullptr));
     if (!ds) { if (err) *err = QObject::tr("The OSM driver did not open the file %1 (%2)").arg(file, QString::fromUtf8(CPLGetLastErrorMsg())); return false; }
