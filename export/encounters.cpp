@@ -4123,7 +4123,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
         };
         auto snbtJson = [](const QString& json)  // a JSON text component quoted into an SNBT string
         {
-            QString o = QLatin1Char('"');
+            QString o(QLatin1Char('"'));   // direct init: gcc refuses the copy form from QLatin1Char
             for (const QChar ch : json)
             {
                 if (ch == QLatin1Char('"')) o += QLatin1String("\\\"");
