@@ -127,7 +127,7 @@ void EncPack::capProps(QVector<Prop>& props)
     static const int kCap[24] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
     // kEpJack (no cap in practice): the watch of the cemetery faces is not a rolled meeting but a
     // place EVERY pumpkin keeps - posts and grass carvings of every graveyard, tens of thousands
-    // in a big city; the markers are inert and the tick only looks within twenty-four blocks.
+    // in a big city; the markers are inert and the tick only looks within thirteen blocks.
     // kEpHalf uncapped too (a user word): a door of the 9 1/2 floor is a place already earned
     // by climbing ten floors in game - the list must not thin the doors a map actually grew
     QVector<Prop> keep[24];
@@ -258,6 +258,14 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                                   "scoreboard objectives add osmc_enc dummy\n"
                                   "scoreboard objectives add osmc_enc_t dummy\n"
                                   "scoreboard objectives add osmc_bat dummy\n"
+                                  // the pumpkin face lock (ev/jack, ev/sc): osmc_pid numbers every hand,
+                                  // osmc_own names each face's holder
+                                  "scoreboard objectives add osmc_pid dummy\n"
+                                  "scoreboard objectives add osmc_own dummy\n"
+                                  // the pid counter must survive /reload: entity scores key on the UUID,
+                                  // a reset would hand fresh hands numbers old holders already carry
+                                  "execute unless score #pid_n osmc_enc matches -2147483648.. "
+                                  "run scoreboard players set #pid_n osmc_enc 0\n"
                                   "scoreboard players set #ca_n osmc_enc_t 0\n"
                                   "scoreboard players set #k24000 osmc_enc_t 24000\n"
                                   // The dread scale and its level memory survive world reloads (the
@@ -919,8 +927,8 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
         }
         else if (id == QLatin1String("pumpkin_faces"))
         {   // a cemetery jack turns his carved face to the nearest player (the owner's rework): the
-            // dice made the event nearly invisible, so the faces now turn GUARANTEED - every face
-            // within twenty-four blocks of a witness re-aims at the closest one every two seconds,
+            // dice made the event nearly invisible, so the faces now turn GUARANTEED - a free face
+            // wakes for its nearest witness within thirteen blocks and re-aims every two seconds,
             // no roll and no rest, but only from dusk till dawn (a user word: the day watch was
             // too loud). The markers bake on the posts and the grass carvings alike, so only
             // graveyards ever turn.
@@ -934,32 +942,67 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     "execute if score #jack_t osmc_enc_t matches 40.. run function osmc_enc:ev/jack/tick\n"
                     "execute if score #jack_t osmc_enc_t matches 40.. run scoreboard players set #jack_t osmc_enc_t 0\n");
                 add(ev + QStringLiteral("jack/tick.mcfunction"), QByteArray(
-                    "# every two seconds EVERY face within twenty-four blocks of a player re-aims at\n"
-                    "# the closest witness - guaranteed, no dice, no rest, but the faces keep watch\n"
-                    "# from dusk till dawn only (the day they sleep; the box is small on purpose: the\n"
-                    "# scan must stay cheap on every tick)\n"
+                    "# every two seconds the faces re-aim at THEIR holder: a free face wakes for its\n"
+                    "# nearest witness within thirteen blocks and becomes his; it stays his while\n"
+                    "# he lives within fourteen - a corpse between the rows, a left world or a\n"
+                    "# walk past X + 1 frees it at once, so two walkers on the opposite sides no\n"
+                    "# longer tear one pumpkin between themselves (the rule: no cooldown at all).\n"
+                    "# Dusk till dawn only; the scan runs over the players, so it stays cheap\n"
                     "execute unless score #pumpkin_faces osmc_enc matches 1 run return 0\n"
                     "execute unless score #day osmc_enc_t matches 13000..23999 run return 0\n"
-                    "execute as @a at @s as @e[type=minecraft:marker,tag=osmc.kjack,distance=..24] "
-                    "at @s run function osmc_enc:ev/jack/turn\n"));
-                add(ev + QStringLiteral("jack/turn.mcfunction"), QByteArray(
-                    "# the nearest witness owns the face: the facing's cone is picked by the rotated\n"
-                    "# offsets u = dx + dz, v = dx - dz - equal signs of u and v name the axis\n"
+                    "execute as @a at @s run function osmc_enc:ev/jack/hold\n"
+                    "execute as @e[type=minecraft:marker,tag=osmc.kjack,scores={osmc_own=0..}] at @s "
+                    "run function osmc_enc:ev/face/keep\n"));
+                add(ev + QStringLiteral("jack/hold.mcfunction"), QByteArray(
+                    "# a living hand near the graves tends the faces he holds; a corpse tends none\n"
+                    "execute unless score @s osmc_pid matches 0.. run return 0\n"
+                    "execute store result score #hp osmc_enc run data get entity @s Health 10\n"
+                    "execute if score #hp osmc_enc matches ..0 run return 0\n"
+                    "execute store result score #ppx osmc_enc run data get entity @s Pos[0]\n"
+                    "execute store result score #ppz osmc_enc run data get entity @s Pos[2]\n"
+                    "scoreboard players operation #me osmc_enc = @s osmc_pid\n"
+                    "execute as @e[type=minecraft:marker,tag=osmc.kjack,distance=..15] at @s "
+                    "run function osmc_enc:ev/jack/aim\n"));
+                add(ev + QStringLiteral("jack/aim.mcfunction"), QByteArray(
+                    "# one face seen by one hand: nobody but the holder moves a held face; a free one\n"
+                    "# wakes for its nearest witness (the law's X = 13) and the lock falls on that face\n"
                     "execute unless block ~ ~ ~ minecraft:jack_o_lantern unless block ~ ~ ~ minecraft:carved_pumpkin run return 0\n"
-                    "execute store result score #jpx osmc_enc_t run data get entity @a[sort=nearest,limit=1,distance=..24] Pos[0]\n"
-                    "execute store result score #jpz osmc_enc_t run data get entity @a[sort=nearest,limit=1,distance=..24] Pos[2]\n"
-                    "execute store result score #jdx osmc_enc_t run data get entity @s Pos[0]\n"
-                    "scoreboard players operation #jpx osmc_enc_t -= #jdx osmc_enc_t\n"
-                    "execute store result score #jdx osmc_enc_t run data get entity @s Pos[2]\n"
-                    "scoreboard players operation #jpz osmc_enc_t -= #jdx osmc_enc_t\n"
-                    "scoreboard players operation #ju osmc_enc_t = #jpx osmc_enc_t\n"
-                    "scoreboard players operation #ju osmc_enc_t += #jpz osmc_enc_t\n"
-                    "scoreboard players operation #jv osmc_enc_t = #jpx osmc_enc_t\n"
-                    "scoreboard players operation #jv osmc_enc_t -= #jpz osmc_enc_t\n"
-                    "execute if score #ju osmc_enc_t matches 1.. if score #jv osmc_enc_t matches 1.. run return run function osmc_enc:ev/jack/turned/east\n"
-                    "execute if score #ju osmc_enc_t matches ..-1 if score #jv osmc_enc_t matches ..-1 run return run function osmc_enc:ev/jack/turned/west\n"
-                    "execute if score #ju osmc_enc_t matches 1.. if score #jv osmc_enc_t matches ..-1 run return run function osmc_enc:ev/jack/turned/south\n"
-                    "execute if score #ju osmc_enc_t matches ..-1 if score #jv osmc_enc_t matches 1.. run return run function osmc_enc:ev/jack/turned/north\n"
+                    "execute if score @s osmc_own matches 0.. unless score @s osmc_own = #me osmc_enc run return 0\n"
+                    "execute unless score @s osmc_own matches 0.. unless entity @a[distance=..13] run return 0\n"
+                    "execute unless score @s osmc_own matches 0.. run scoreboard players operation @s osmc_own = @a[sort=nearest,limit=1,distance=..13] osmc_pid\n"
+                    // the holder aims the face at himself; a face this pass has just claimed wakes for
+                    // that nearest witness instead - his number is the one written above
+                    "execute if score @s osmc_own = #me osmc_enc run scoreboard players operation #jtx osmc_enc = #ppx osmc_enc\n"
+                    "execute if score @s osmc_own = #me osmc_enc run scoreboard players operation #jtz osmc_enc = #ppz osmc_enc\n"
+                    "execute unless score @s osmc_own = #me osmc_enc store result score #jtx osmc_enc run data get entity @a[sort=nearest,limit=1,distance=..13] Pos[0]\n"
+                    "execute unless score @s osmc_own = #me osmc_enc store result score #jtz osmc_enc run data get entity @a[sort=nearest,limit=1,distance=..13] Pos[2]\n"
+                    // dx, dz from the face to the witness; the rotated offsets u = dx + dz, v = dx - dz
+                    // name the axis - equal signs of u and v pick the facing (the old watch's trick)
+                    "execute store result score #jdx osmc_enc run data get entity @s Pos[0]\n"
+                    "scoreboard players operation #jpx osmc_enc = #jtx osmc_enc\n"
+                    "scoreboard players operation #jpx osmc_enc -= #jdx osmc_enc\n"
+                    "execute store result score #jdx osmc_enc run data get entity @s Pos[2]\n"
+                    "scoreboard players operation #jpz osmc_enc = #jtz osmc_enc\n"
+                    "scoreboard players operation #jpz osmc_enc -= #jdx osmc_enc\n"
+                    // the held face snaps free the moment its holder steps past X + 1 (14^2 = 196)
+                    "scoreboard players operation #jdist osmc_enc = #jpx osmc_enc\n"
+                    "scoreboard players operation #jdist osmc_enc *= #jpx osmc_enc\n"
+                    "scoreboard players operation #jdz osmc_enc = #jpz osmc_enc\n"
+                    "scoreboard players operation #jdz osmc_enc *= #jpz osmc_enc\n"
+                    "scoreboard players operation #jdist osmc_enc += #jdz osmc_enc\n"
+                    "execute if score #jdist osmc_enc matches 197.. run return run function osmc_enc:ev/jack/drop\n"
+                    "scoreboard players operation #ju osmc_enc = #jpx osmc_enc\n"
+                    "scoreboard players operation #ju osmc_enc += #jpz osmc_enc\n"
+                    "scoreboard players operation #jv osmc_enc = #jpx osmc_enc\n"
+                    "scoreboard players operation #jv osmc_enc -= #jpz osmc_enc\n"
+                    "execute if score #ju osmc_enc matches 1.. if score #jv osmc_enc matches 1.. run return run function osmc_enc:ev/jack/turned/east\n"
+                    "execute if score #ju osmc_enc matches ..-1 if score #jv osmc_enc matches ..-1 run return run function osmc_enc:ev/jack/turned/west\n"
+                    "execute if score #ju osmc_enc matches 1.. if score #jv osmc_enc matches ..-1 run return run function osmc_enc:ev/jack/turned/south\n"
+                    "execute if score #ju osmc_enc matches ..-1 if score #jv osmc_enc matches 1.. run return run function osmc_enc:ev/jack/turned/north\n"
+                    "return 0\n"));
+                add(ev + QStringLiteral("jack/drop.mcfunction"), QByteArray(
+                    "# X + 1: the holder stepped too far, the face is free for the next witness\n"
+                    "scoreboard players reset @s osmc_own\n"
                     "return 0\n"));
                 static const char* const kFace[4] = { "north", "west", "south", "east" };
                 for (const char* const f : kFace)
@@ -1229,7 +1272,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
         else if (id == QLatin1String("scarecrow"))
         {   // the yard scarecrow: by day it looks away from the house, by night it watches it, named
             // (the owner's rework): it also turns by itself - whenever the nearest witness within
-            // twenty blocks does NOT look at him (his yaw sector does not point at his cone), he
+            // thirteen blocks does NOT look at him (his yaw sector does not point at his cone), he
             // swings around to watch them; the moment eyes rest on him, the day-night flip snaps
             // him back to his post - every two seconds from the tick, like the cemetery faces
             if (scares.isEmpty()) body = noPlace;
@@ -1259,9 +1302,20 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         "execute as @e[type=minecraft:armor_stand,tag=osmc_sc_%1,limit=1] at @s run function osmc_enc:ev/sc/%1/watch2\n")
                         .arg(j).toUtf8());
                     QString w = QStringLiteral(
-                        "# night: face to the house, carved face, the board's text; day: it looks away\n"
-                        "execute unless entity @a[distance=..20] run scoreboard players set #sl osmc_enc_t 0\n"
-                        "execute if entity @a[distance=..20] run function osmc_enc:ev/sc/feel\n"
+                        "# night: face to the house, carved face, the board's text; day: it looks away.\n"
+                        "# the swivel is LOCKED to its holder while he lives within fourteen (X + 1):\n"
+                        "# a free pumpkin wakes for the nearest witness and becomes his, so two walkers\n"
+                        "# cannot flip-flop it; a holder who fell, left or walked away frees the stand\n"
+                        "# at once (the rule: no cooldown, same law for stands and faces)\n"
+                        "tag @a remove osmc_sc_tgt\n"
+                        "scoreboard players set #have osmc_enc 0\n"
+                        "execute if score @s osmc_own matches 0.. run scoreboard players operation #own osmc_enc = @s osmc_own\n"
+                        "execute if score @s osmc_own matches 0.. as @a[distance=..14] if score @s osmc_pid = #own osmc_enc run function osmc_enc:ev/sc/here\n"
+                        "execute if score @s osmc_own matches 0.. unless score #have osmc_enc matches 1 run scoreboard players reset @s osmc_own\n"
+                        "execute unless score @s osmc_own matches 0.. run tag @a[sort=nearest,limit=1,distance=..13] add osmc_sc_tgt\n"
+                        "execute unless score @s osmc_own matches 0.. if entity @e[tag=osmc_sc_tgt] run scoreboard players operation @s osmc_own = @e[tag=osmc_sc_tgt,limit=1] osmc_pid\n"
+                        "execute unless entity @e[tag=osmc_sc_tgt] run scoreboard players set #sl osmc_enc_t 0\n"
+                        "execute if entity @e[tag=osmc_sc_tgt] run function osmc_enc:ev/sc/feel\n"
                         "execute if score #sl osmc_enc_t matches 0 run scoreboard players set #se_%1 osmc_enc_t 0\n"
                         "execute if score #sl osmc_enc_t matches 1 run scoreboard players set #se_%1 osmc_enc_t 1\n"
                         "execute if score #se_%1 osmc_enc_t matches 0 if score #day osmc_enc_t matches 13000..23999 run data modify entity @s Rotation set value [%2f,0f]\n"
@@ -1281,13 +1335,13 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 }
                 add(ev + QStringLiteral("sc/watch.mcfunction"), watch.toUtf8());
                 add(ev + QStringLiteral("sc/feel.mcfunction"), QByteArray(
-                    "# does the nearest witness's gaze rest on him right now? #sl=1 means NOT looking\n"
+                    "# does the witness of the tag's gaze rest on him right now? #sl=1 means NOT looking\n"
                     "# (the witness's yaw sector does not point at the cone holding the scarecrow)\n"
                     "scoreboard players set #sl osmc_enc_t 0\n"
-                    "execute unless entity @a[distance=..20] run return 0\n"
-                    "execute store result score #sy osmc_enc_t run data get entity @a[sort=nearest,limit=1,distance=..20] Rotation[0]\n"
-                    "execute store result score #sx osmc_enc_t run data get entity @a[sort=nearest,limit=1,distance=..20] Pos[0]\n"
-                    "execute store result score #sz osmc_enc_t run data get entity @a[sort=nearest,limit=1,distance=..20] Pos[2]\n"
+                    "execute unless entity @e[tag=osmc_sc_tgt] run return 0\n"
+                    "execute store result score #sy osmc_enc_t run data get entity @e[tag=osmc_sc_tgt,limit=1] Rotation[0]\n"
+                    "execute store result score #sx osmc_enc_t run data get entity @e[tag=osmc_sc_tgt,limit=1] Pos[0]\n"
+                    "execute store result score #sz osmc_enc_t run data get entity @e[tag=osmc_sc_tgt,limit=1] Pos[2]\n"
                     "execute store result score #sw osmc_enc_t run data get entity @s Pos[0]\n"
                     "scoreboard players operation #sx osmc_enc_t -= #sw osmc_enc_t\n"
                     "execute store result score #sw osmc_enc_t run data get entity @s Pos[2]\n"
@@ -1319,6 +1373,12 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         "data modify entity @s Rotation set value [%2f,0f]\n"
                         "playsound minecraft:entity.armor_stand.hit master @a[distance=..16] ~ ~ ~ 0.4 0.7\n")
                         .arg(QLatin1String(kFaceN[f])).arg(kFaceYaw[f], 0, 'f', 0).toUtf8());
+                add(ev + QStringLiteral("sc/here.mcfunction"), QByteArray(
+                    "# the holder walks near his pumpkin - alive only: tonight's witness is he\n"
+                    "execute store result score #hp osmc_enc run data get entity @s Health 10\n"
+                    "execute if score #hp osmc_enc matches ..0 run return 0\n"
+                    "tag @s add osmc_sc_tgt\n"
+                    "scoreboard players set #have osmc_enc 1\n"));
                 tickScare += QStringLiteral(
                     "scoreboard players add #sc_t osmc_enc_t 1\n"
                     "execute if score #sc_t osmc_enc_t matches 40.. run function osmc_enc:ev/sc/watch\n"
@@ -4300,8 +4360,30 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     }
 
     add(fn + QStringLiteral("load.mcfunction"), load.toUtf8());
+    // Every hand near a pumpkin carries a number for the face lock (ev/jack, ev/sc): the entity
+    // scores key on the UUID, so a face remembers its holder across sessions and the next spawn
+    add(fn + QStringLiteral("ev/pid.mcfunction"), QByteArray(
+        "# the first face to touch a hand stamps the hand with its number\n"
+        "execute unless score @s osmc_pid matches 0.. run scoreboard players operation @s osmc_pid = #pid_n osmc_enc\n"
+        "execute unless score @s osmc_pid matches 0.. run scoreboard players add #pid_n osmc_enc 1\n"));
+    // both pumpkin watches share one law and the owner's word: no cooldown - a held pumpkin
+    // keeps its holder only while he lives within reach; a corpse, a logout or a walk past the
+    // drop radius frees it on the next two-second beat (the yard stands are watched by watch2)
+    add(fn + QStringLiteral("ev/face/keep.mcfunction"), QByteArray(
+        "# the held face lives with its holder: alive within fourteen he keeps it; a\n"
+        "# corpse between the rows, a left world or a walk past X + 1 frees it at once\n"
+        "scoreboard players set #have osmc_enc 0\n"
+        "scoreboard players operation #own osmc_enc = @s osmc_own\n"
+        "execute as @a[distance=..14] if score @s osmc_pid = #own osmc_enc run function osmc_enc:ev/face/here\n"
+        "execute unless score #have osmc_enc matches 1 run scoreboard players reset @s osmc_own\n"));
+    add(fn + QStringLiteral("ev/face/here.mcfunction"), QByteArray(
+        "# the keeper himself: alive within reach, the lock stays on him\n"
+        "execute store result score #hp osmc_enc run data get entity @s Health 10\n"
+        "execute if score #hp osmc_enc matches ..0 run return 0\n"
+        "scoreboard players set #have osmc_enc 1\n"));
     add(fn + QStringLiteral("tick.mcfunction"),
             QByteArray("scoreboard players add #tick osmc_enc_t 1\n"
+                       "execute as @a run function osmc_enc:ev/pid\n"
                        "execute if score #tick osmc_enc_t matches 200.. run function osmc_enc:cycle\n"
                        "execute if score #tick osmc_enc_t matches 200.. run scoreboard players set #tick osmc_enc_t 0\n"
                        "scoreboard players add #tsync osmc_enc_t 1\n"

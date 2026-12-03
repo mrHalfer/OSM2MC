@@ -11,11 +11,21 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
   visible cue that the shelter can be tapped (a user request). Pressing the button opens the same
   "Bus stops" menu; clicking anywhere around the booth still works as before.
 
+### Changed
+
+- The pumpkin watches keep closer company (the owner's word: twenty and twenty-four was too many):
+  both the yard scarecrows and the graveyard faces wake now for the nearest witness within thirteen
+  blocks, and a held pumpkin lets its lock go past fourteen.
+
 ### Fixed
 
 - 1.21.x: the ticket clerk's ride did not always fire on the first trade - the reward ran before the
   sold ticket had reached the pocket, so the scan missed it (a user report). The rider is now marked
   and served two ticks later, when the ticket has landed.
+- Cemetery faces and yard scarecrows no longer spin between two walkers passing on the opposite
+  sides (a user report). A face that wakes for a witness belongs to him: nobody else re-aims it while
+  he holds it. The lock lets go at once when its holder steps past one block beyond the wake
+  distance, dies in the rows or leaves the world.
 
 ## [2.2.26.11291] — 2026-11-29
 
