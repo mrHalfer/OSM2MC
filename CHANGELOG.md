@@ -5,6 +5,18 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
 
 ## [Unreleased]
 
+### Added
+
+- The bus-stop booth of 26.x wears a stone button on its inner back wall, looking at the street - the
+  visible cue that the shelter can be tapped (a user request). Pressing the button opens the same
+  "Bus stops" menu; clicking anywhere around the booth still works as before.
+
+### Fixed
+
+- 1.21.x: the ticket clerk's ride did not always fire on the first trade - the reward ran before the
+  sold ticket had reached the pocket, so the scan missed it (a user report). The rider is now marked
+  and served two ticks later, when the ticket has landed.
+
 ## [2.2.26.11291] — 2026-11-29
 
 ### Added

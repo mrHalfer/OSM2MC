@@ -1565,6 +1565,12 @@ void ExportRun::buildPointObjects()
                         for (int dx = -ax; dx <= ax; ++dx)                 // the flat roof
                             for (int dz = -az; dz <= az; ++dz) store.set(bx0 + dx, gyB + 4, bz0 + dz, qSBrick);
                         store.set(bx0, gyB + 3, bz0, IdLanternHung);       // a lamp under the roof
+                        // the 26.x cue for the invisible click box (the owner's wish): a stone button
+                        // on the back wall's inner face at the eye line, looking at the street; its press
+                        // opens the same menu through the placed_block advancement. 1.21.x keeps the
+                        // booth plain — there the clerk standing by it is the target
+                        if (!legacy)
+                            store.set(bx0, gyB + 2, bz0, quint16(IdStoneButtonBase + od));
                         built = true;
                         ++nPlaced;
                         if (world.encounters)   // cat_council anchor: the open node cell in front of the shelter

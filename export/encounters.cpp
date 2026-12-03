@@ -4191,6 +4191,20 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 "advancement revoke @s only osmc_enc:tp_click\n"
                 "execute at @s unless entity @e[type=minecraft:interaction,tag=osmc_tp_click,distance=..8] run return 0\n"
                 "dialog show @s osmc_enc:stops\n"));
+            // the stone button of the booth's back wall (its visible cue): the block itself is a pure
+            // decor, the placed_block advancement catches its press and rides the same open as the
+            // invisible box does - the criteria only award a player's advancement anyway, and open's
+            // distance guard filters the rider's own buttons placed far from the network (26.x eats
+            // a "player":{} condition no better than the entity predicates of the 28.11 triage:
+            // "No key type in MapLike[{}]", so the condition stays out)
+            add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/advancement/tp_btn.json"), QByteArray(
+                "{\"criteria\":{\"press\":{\"trigger\":\"minecraft:placed_block\","
+                "\"conditions\":{\"block\":\"minecraft:stone_button\"}}},"
+                "\"rewards\":{\"function\":\"osmc_enc:tp/btn\"}}"));
+            add(fn + QStringLiteral("tp/btn.mcfunction"), QByteArray(
+                "# a hand pressed the button of the booth: the same network opens as by a box tap\n"
+                "advancement revoke @s only osmc_enc:tp_btn\n"
+                "function osmc_enc:tp/open\n"));
             load += QStringLiteral("scoreboard objectives add osmc_tp trigger\n"
                                    "scoreboard players enable @a osmc_tp\n");
             cycle += QStringLiteral("scoreboard players enable @a osmc_tp\n");
@@ -4255,18 +4269,33 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     .arg(i + 1);
             }
             add(fn + QStringLiteral("tp/fill.mcfunction"), fill.toUtf8());
+            // The reward reaches the rider the very tick the trade happens — earlier than the ticket
+            // falls into his pocket, so a scan here misses the buy (the owner's game: the ride came
+            // only after the dialog was reopened). The rider is tagged instead, and two ticks later,
+            // when the ticket has landed, the scan serves every tagged rider from where he stands;
+            // "replace" folds several buys into the one pass
             QString buy = QStringLiteral(
-                "# the clerk sold a ticket (the trade itself ate the emerald); the ticket's hidden\n"
-                "# mark names the shelter, and the ride runs the shared exec of both formats\n"
+                "# the clerk sold a ticket (the trade itself ate the emerald): the rider is marked,\n"
+                "# the scan follows in two ticks, when the ticket has actually reached the pocket\n"
                 "advancement revoke @s only osmc_enc:tp_buy\n"
+                "tag @s add osmc_tp_riding\n"
+                "schedule function osmc_enc:tp/ride 2t replace\n");
+            add(fn + QStringLiteral("tp/onbuy.mcfunction"), buy.toUtf8());
+            add(fn + QStringLiteral("tp/ride.mcfunction"), QByteArray(
+                "# the tick the ticket landed: every marked rider rides from where he stands\n"
+                "execute as @a[tag=osmc_tp_riding] at @s run function osmc_enc:tp/onbuy2\n"));
+            QString scan = QStringLiteral(
+                "# the ticket's hidden mark names the shelter, and the ride runs the shared exec\n"
+                "# of both formats; the mark of the rider is spent with the scan itself\n"
+                "tag @s remove osmc_tp_riding\n"
                 "scoreboard players set #tpid osmc_enc 0\n");
             for (int i = 0; i < kTp; ++i)
-                buy += QStringLiteral(
+                scan += QStringLiteral(
                     "execute if score #tpid osmc_enc matches 0 if entity @s[nbt={Inventory:[{id:\"minecraft:paper\","
                     "components:{\"minecraft:custom_data\":{osmc_tp:%1}}}]}] run scoreboard players set #tpid osmc_enc %1\n")
                     .arg(i + 1);
-            buy += QStringLiteral("execute if score #tpid osmc_enc matches 1.. run function osmc_enc:tp/exec\n");
-            add(fn + QStringLiteral("tp/onbuy.mcfunction"), buy.toUtf8());
+            scan += QStringLiteral("execute if score #tpid osmc_enc matches 1.. run function osmc_enc:tp/exec\n");
+            add(fn + QStringLiteral("tp/onbuy2.mcfunction"), scan.toUtf8());
         }
     }
 
