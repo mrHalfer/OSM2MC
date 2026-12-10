@@ -5,6 +5,17 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
 
 ## [Unreleased]
 
+## [2.2.26.12102] — 2026-12-10
+
+### Fixed
+
+- The fog park and the 9 1/2 floor are dark again in the new games (an owner report: the parks stayed
+  day-bright). Their void dimension froze its sky with `fixed_time`, a key the 1.21.11 schema dropped -
+  the clock ran there and the old keys only sat ignored. The dimension type is one union file now: the
+  old freeze stays for the games that read it, and the night is frozen into the new schema's own sky
+  attributes at vanilla midnight values, with the `in_end` timeline (no day repaint), the end starfield
+  for a sky and a clock of its own that never touches the main world's day/night cycle.
+
 ## [2.2.26.12101] — 2026-12-10
 
 ### Added

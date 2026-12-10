@@ -4992,16 +4992,30 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
         QByteArray("# the game clock as the pack sees it, one call every 20 ticks: /time commands\n"
                    "# move the day timeline, and the timeline is what the pack follows\n")
             + clock.toUtf8());
-    // the void dimension type shared by the fog park and the mirrored floor: written once, an
-    // unused one changes nothing in the game (the fields the target formats do not know are ignored)
+    // the void dimension type shared by the fog park and the mirrored floor: ONE union file for the
+    // three dimension_type schemas (the tall-world lesson in highworld.cpp: unknown TOP-LEVEL fields
+    // are ignored per generation). Old games (<= 1.21.5) freeze the clock through "fixed_time";
+    // 1.21.11 (82..100) dropped the key - its clock ran and the park stayed DAY-BRIGHT while the
+    // old keys sat ignored (an owner report). The new schema paints the sky from "attributes" the
+    // day timeline multiplies, so the night is frozen into them as static values - vanilla's own
+    // midnight numbers (timeline/day.json: factor .24, sky #000000, fog #0f0f16, sky light #7a7aff;
+    // night sky_light_level 4, the number the nether states it) - and "timelines" names
+    // "#minecraft:in_end", the tag without the day timeline, so nothing repaints the sky while a
+    // clock runs. "skybox":"end" hangs the dark end starfield where a sun would be (the old games
+    // ignore the unknown field and keep their frozen midnight sky with the moon); "has_fixed_time"
+    // stops the clock on its own, like the nether's: a
+    // "default_clock" stays out, vanilla proves it optional and naming the overworld clock is what
+    // could put the park on the main world's cycle at all. 26.x's required fields (no dragon, no
+    // scaling, the overworld's fire line) and the zero spawn light limits stay as before
     add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/dimension_type/fog.json"), QByteArray(
         "{\"logical_height\":64,\"min_y\":-64,\"height\":64,\"effects\":\"minecraft:overworld\","
-        "\"fixed_time\":18000,"
+        "\"fixed_time\":18000,\"has_fixed_time\":true,"
+        "\"skybox\":\"end\",\"timelines\":\"#minecraft:in_end\","
         "\"has_skylight\":true,\"has_ceiling\":false,\"ambient_light\":0.0,\"natural\":false,"
+        "\"attributes\":{\"minecraft:gameplay/sky_light_level\":4.0,\"minecraft:visual/sky_light_factor\":0.24,"
+        "\"minecraft:visual/sky_light_color\":\"#7a7aff\",\"minecraft:visual/sky_color\":\"#000000\","
+        "\"minecraft:visual/fog_color\":\"#0f0f16\"},"
         "\"bed_works\":false,\"respawn_anchor_works\":false,\"piglin_safe\":false,\"has_raids\":false,"
-        // 26.x made these REQUIRED of every dimension_type (1.21.x takes them as the same defaults):
-        // no dragon, no scaling, the overworld's own fire line; the void biome has no spawn entries
-        // and the two light limits are 0 on top of that - the fog never bites
         "\"coordinate_scale\":1.0,\"has_ender_dragon_fight\":false,\"ultrawarm\":false,"
         "\"infiniburn\":\"#minecraft:infiniburn_overworld\","
         "\"monster_spawn_light_level\":0,\"monster_spawn_block_light_limit\":0}"));
