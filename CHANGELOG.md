@@ -5,6 +5,8 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
 
 ## [Unreleased]
 
+## [2.2.26.12101] — 2026-12-10
+
 ### Added
 
 - The bus-stop booth of 26.x wears a stone button on its inner back wall, looking at the street - the
@@ -16,9 +18,77 @@ versions are `major.minor.YY.MMDDN` (`N` is the number of the build of the day, 
 - The pumpkin watches keep closer company (the owner's word: twenty and twenty-four was too many):
   both the yard scarecrows and the graveyard faces wake now for the nearest witness within thirteen
   blocks, and a held pumpkin lets its lock go past fourteen.
+- The fog park grew tenfold (a user word): its lawn spans sixty-one blocks on a side - the pond, the
+  seats and the trees moved apart, the crossing paths cut it in four, and the way home glows on a
+  lighted pad at the far south end, a whole lawn away from the arrival.
+- How many benches the fog keeps dark at once is the dread of the city (the owner's second word: one
+  dark seat in a park of thirty was no findable event): two below fifty, then fifteen, twenty-five
+  and forty per cent of the bench pool above, never fewer than two, two, three or four; every dark
+  seat twinkles end rods through the night to be seen from afar, and the fog is asked for a bench
+  every half-minute now, not every three minutes; at the cap the fog moves on and a dark seat turns
+  ordinary oak again.
+- The 9 1/2 floor (a user word): the door of no plan now grows on EVERY ninth-to-tenth stair flight
+  of a tall house, and behind it waits the owner's drawing of wide corridors itself, baked block for
+  block and the same impossible picture in every world: floor and ceiling stand only
+  along the corridors, beyond their outline there is nothing in every direction, glass closes on the
+  void, and the ceiling lamps shine wherever the drawing placed them. The drawing's four outer doors
+  all lead out, and each guest is promised one of them by a roll. A rare
+  guest who draws the warden
+  instead gets a straight corridor of his own, doubled in size, with four doors and one way out. The
+  door trade and the return now beat every half-second, not every ten seconds - nobody stands at a
+  handle for a while any more. On the return the guest takes the stairwell's night door with them:
+  the wall is a wall again until the next night, and nobody falls back through the same handle. The
+  guest arrives on one of the drawing's three starred landings, and a world that
+  reloads with a guest inside walks them out to their stairwell before the floor rebuilds itself
+  under their feet. Half the visits leave one to three chests at the drawing's four marked places
+  (nine of ten plain, one of ten the dear mansion chest with plain ones beside it); the other half
+  meet a crowd of five to fifteen ordinary horrors, shared over all four places at once.
+- The fog park breathes fog now (a user word after the first night): the single standing particle
+  burst over the middle seat - which read as an explosion - became two slow weather layers and a
+  roof of twinkling rods, both reaching well past the lawn's edges into the void, and a guest sinks
+  out of and walks back into a wreath of fog instead of a burst of white smoke.
+- The stray dog and the bat swarm keep a nightly budget of appearances (the owner's rule): at most
+  one stray and as many swarms as the people awake, twice as many swarms once the dread reaches
+  fifty; a dread of seventy-five owes the night at least one swarm, forcing one near the dawn if
+  the sky stayed quiet. The dice themselves - and the dread's old multiplier of them - are untouched.
+- The fog park belongs to the night now (a user report: the sun shone there as if time did not
+  exist): its frozen sky is a fixed midnight instead of a setting dusk - moon and stars over the
+  lawn, the sea lanterns and the lighted gate the only suns of that place. And the midnight came
+  dark (a second user word: the lawn was too bright): the constant ambient glow of the dimension
+  went to zero and the four lamps of the crossing gave the lawn back to shadow - it is as dark as
+  a common world's night now, with only the four boundary posts and the way home alight.
+- The blinking lamps are the dread's favourite trick now (the owner's rule): a ladder of their own —
+  eight rolls at a quarter from a city dread of twenty-five, sixteen at a half from fifty, thirty-two
+  at a half from seventy-five, and at the full hundred sixty-four rolls at seventy per cent; below
+  twenty-five the shared frame serves them as before.
+- The street blink now owns the whole lamp list (the owner's word after the pumpkin lesson): every
+  baked post of the city is an anchor - the cap grew from one hundred twenty to six thousand five
+  hundred - and the legend bakes no per-anchor functions anymore: a winning roll only tags its
+  marker, and one shared watch beats for every style on the cemetery faces' two-second rhythm, the
+  exporter's style tags saying which light to put out and where. The six other lamp events keep
+  their per-anchor files and serve the first one hundred twenty anchors of the list, which the
+  hash-spaced list still spreads over the whole city.
 
 ### Fixed
 
+- A glass wall once stood missing in a corridor of the 9 1/2 floor (a user report): the load-time bake
+  could sweep across chunks the forceload had not raised yet, and the night company hides endermen, who
+  carry blocks off. The bake now counts the glass and lanterns it painted (a probe the oldest server can
+  parse) and re-bakes itself every five seconds while the drawing stays short, and the midnight hours
+  quietly mend what the night carried off - walls, floors, ceilings, the warden's hall, lanterns and the
+  promised doors return by the drawing, while the corridors, the gifts and the guests stay untouched.
+- The street lamps barely blinked even at the full dread (a user report): a winning roll woke the
+  nearest of ten places up to three hundred blocks off, and the woken lamp's own watch turned the
+  blink away when nobody stood within forty-eight - the roll was gone and the anchor was occupied
+  till dawn all the same. The blink and the crossroad flasher now reach only anchors somebody can
+  actually see (forty-eight and eighty blocks), and an anchor without an eye stays free.
+- The 9 1/2 floor's door grew one flight too high - between the tenth and eleventh floors (a user
+  report): the exporter counts storeys from zero and took the flight one floor above the meant
+  one. The door stands on the flight between the 9th and the 10th floors again, where the legend
+  tells it to.
+- Guests who sank into the fog park no longer bounced straight back to the city on arrival: the
+  glowing exit strip lay under the very block they landed on (a user report). The exit moved to the
+  far south end of the lawn and the arrival keeps its feet on moss.
 - 1.21.x: the ticket clerk's ride did not always fire on the first trade - the reward ran before the
   sold ticket had reached the pocket, so the scan missed it (a user report). The rider is now marked
   and served two ticks later, when the ticket has landed.

@@ -124,12 +124,17 @@ static bool encPropViable(const EncPack::Prop& p)
 void EncPack::capProps(QVector<Prop>& props)
 {   // one cap per kind: an event spread over the whole city stops being LOCAL, and the caps bound
     // the size of the generated pack (the caps also decide how many markers a small parcel grows)
-    static const int kCap[24] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
+    static const int kCap[24] = { 6500, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
     // kEpJack (no cap in practice): the watch of the cemetery faces is not a rolled meeting but a
     // place EVERY pumpkin keeps - posts and grass carvings of every graveyard, tens of thousands
     // in a big city; the markers are inert and the tick only looks within thirteen blocks.
     // kEpHalf uncapped too (a user word): a door of the 9 1/2 floor is a place already earned
-    // by climbing ten floors in game - the list must not thin the doors a map actually grew
+    // by climbing ten floors in game - the list must not thin the doors a map actually grew.
+    // kEpLamp grew to 6500 too (the owner's word after the pumpkin lesson: the city carries
+    // thousands of street posts, and 120 anchors made the blink invisible). The blink answers
+    // through shared near/step functions only, so the extra anchors stay inert markers and cost
+    // the game one marker scan on the jack's beat; the six other lamp events keep their per-place
+    // files and work inside the first 120 places of the list (those markers carry osmc.lamp120)
     QVector<Prop> keep[24];
     for (int k = 0; k < 24; ++k)
     {
@@ -219,11 +224,17 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     // houses (the storm of dread 95 opens every baked one at once, see the hf section); kEpJack
     // is uncapped like capProps(): every cemetery face keeps its marker, kEpHalf uncapped as
     // well - every climbed-to door of the pool stands in the dispatch
-    static const int kCap[24] = { 120, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
+    static const int kCap[24] = { 6500, 60, 40, 40, 1000000000, 16, 24, 16, 60, 8, 24, 24, 32, 16, 12, 60, 1000000000, 16, 16, 8, 8, 12, 8, 8 };
     for (const Prop& p : props)
         if (p.kind >= 0 && p.kind < 24 && byKind[p.kind].size() < kCap[p.kind] && encPropViable(p))
             byKind[p.kind].append(p);
     const QVector<Prop>& lamps  = byKind[kEpLamp];        // blinking_lamp + the local_rain anchor
+    // The blink reaches all 6500 anchors through shared functions; the six other lamp events
+    // bake per-place files, so they stay inside the first 120 of the list — the stride pick of
+    // capProps already spread them over the city, and the exporter marks exactly those markers
+    // with osmc.lamp120, which the narrowed selectors below filter on
+    const QVector<Prop> lamp120 = lamps.mid(0, 120);
+    const QString lamp120Tag = QStringLiteral(",tag=osmc.lamp120");
     const QVector<Prop>& stops  = byKind[kEpBusStop];     // cat_council + bus13
     const QVector<Prop>& plays  = byKind[kEpPlayground];  // swings
     const QVector<Prop>& chalks = byKind[kEpChalk];       // chalk_art
@@ -284,11 +295,14 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     QString cycle = QStringLiteral("# one cycle every 200 ticks; each enabled event decides inside whether it comes now\n");
     QString tickFob;                        // the per-tick hooks an event adds to tick.mcfunction
     QString tickJack;                       // (the cemetery faces watch there too, see pumpkin_faces)
+    QString tickBlink;                      // (and the tagged blinking lamps beat on the same two-second law)
     QString tickScare;                      // (and the yard scarecrow swivels on the same two-second beat)
     QString tickGlass;                      // the dread's glass counters are read every tick, not per cycle
     QString tickKill;                       // (and so are the kill statistics, one gate per kind)
     QString tickBats;                       // (the bat swarm watches its own dive on the same beat)
     QString tickLake;                       // (and the lantern path of the lake beats on the same tick)
+    QString tickHalf;                       // (and the 9 1/2 floor trades and returns its
+                                            //  guests on a half-second beat now)
     // The game clock is read in time/sync (one call every 20 ticks, see tick.mcfunction), not on the
     // cycle. The owner's testing caught the pack on the wrong part of the day after /time commands:
     // 26.x moved the day onto the minecraft:day timeline, and gametime stayed a bare tick counter
@@ -629,6 +643,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     {
         load += QStringLiteral(
             "scoreboard objectives add osmc_enc_b dummy\n"           // a place taken by tonight's event
+            "scoreboard objectives add osmc_blinkb dummy\n"          // the blink's own beat, kept on the marker
             "scoreboard players set #ten osmc_enc_t 10\n");
         cycle += QStringLiteral(
             "#ch: the chance of one roll; #rolls: how many rolls the tier spreads over the hours\n"
@@ -648,9 +663,20 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
 
     // The body of one place-bound event plus the three functions it searches through (v is never
     // empty at the call sites — each one answers noPlace itself when its kind found nothing)
-    auto nearRoll = [&](const QString& id, int lo, int hi, const QVector<Prop>& v, const QString& p)
+    auto nearRoll = [&](const QString& id, int lo, int hi, const QVector<Prop>& v, const QString& p,
+                        const QString& chS = QStringLiteral("#ch"),
+                        const QString& rollsS = QStringLiteral("#rolls"),
+                        int witnessR = -1,
+                        const QString& extraTag = QString(),
+                        const QString& sharedGo = QString())
     {   // p: the ev/ path prefix of the event's places ("blink/"); the per-j go files bake their
-        // own coordinates and stay exactly as the event blocks below write them
+        // own coordinates and stay exactly as the event blocks below write them; witnessR >= 0 is
+        // the radius of the eye the place needs — with it a marker whom nobody can watch is left
+        // free (a blink far from every witness used to spend its roll AND take the anchor till
+        // dawn); extraTag narrows the two selectors to one sub-family of the kind (the lamp
+        // events share osmc.klamp but only its first 120 anchors carry per-place files);
+        // sharedGo replaces the per-j dispatch with one shared wake line — the blink's answer
+        // to thousands of anchors (the cemetery faces' lesson: inert markers, shared functions)
         const QString tag = QLatin1String(kKindTag[v.first().kind]);
         const QString fnp = fp + p;
         const int w = hi - lo + 1;                      // the width of the event's hours in ticks
@@ -663,25 +689,31 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             .arg(id).arg(w).arg(2 * w);
         add(ev + p + QStringLiteral("scan.mcfunction"), QStringLiteral(
             "# the ten places of this kind nearest to whoever stands in the city\n"
-            "execute as @e[type=minecraft:marker,tag=%1,distance=..300,limit=10,sort=nearest] "
+            "execute as @e[type=minecraft:marker,tag=%1%3,distance=..300,limit=10,sort=nearest] "
             "at @s run function %2near\n")
-            .arg(tag).arg(fnp).toUtf8());
+            .arg(tag).arg(fnp).arg(extraTag).toUtf8());
         add(ev + p + QStringLiteral("far.mcfunction"), QStringLiteral(
             "# nobody near woke — the search reaches the whole loaded city, so the legend still\n"
             "# happens somewhere tonight even when the player sleeps far from it\n"
-            "execute as @e[type=minecraft:marker,tag=%1,distance=..1000,limit=6,sort=nearest] "
+            "execute as @e[type=minecraft:marker,tag=%1%3,distance=..1000,limit=6,sort=nearest] "
             "at @s run function %2near\n")
-            .arg(tag).arg(fnp).toUtf8());
+            .arg(tag).arg(fnp).arg(extraTag).toUtf8());
         QString near = QStringLiteral(
             "# one roll wakes ONE place: the nearest eligible marker answers, the rest stay asleep\n"
             "execute if score @s osmc_enc_b matches 1.. run return 0\n"
-            "execute if entity @e[type=minecraft:marker,tag=osmc.enc,scores={osmc_enc_b=1..},distance=..20] run return 0\n"
+            "execute if entity @e[type=minecraft:marker,tag=osmc.enc,scores={osmc_enc_b=1..},distance=..20] run return 0\n");
+        if (witnessR >= 0)      // the blink wants a witness BEFORE the roll spends the anchor
+            near += QStringLiteral("execute unless entity @p[distance=..%1] run return 0\n").arg(witnessR);
+        near += QStringLiteral(
             "execute if score #go osmc_enc_t matches 1.. run return 0\n"
             "scoreboard players set #go osmc_enc_t 1\n"
             "scoreboard players add @s osmc_enc_b 1\n");
-        for (int j = 0; j < v.size(); ++j)
-            near += QStringLiteral("execute if entity @s[tag=osmc.p%1] run function %2\n")
-                        .arg(j).arg(fnp + QStringLiteral("%1/go").arg(j));
+        if (!sharedGo.isEmpty())          // one shared wake for every anchor of the kind
+            near += sharedGo;
+        else
+            for (int j = 0; j < v.size(); ++j)
+                near += QStringLiteral("execute if entity @s[tag=osmc.p%1] run function %2\n")
+                            .arg(j).arg(fnp + QStringLiteral("%1/go").arg(j));
         add(ev + p + QStringLiteral("near.mcfunction"), near.toUtf8());
         // the slot of the roll: #id_k counts the slots already spent today, the (2*pos+... ) shape
         // puts the N slots at the CENTERS of N equal parts of the window (the first roll lands mid
@@ -698,7 +730,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 // #pos = round-down( 2*#rolls*(#day-lo) + w ) / 2w - 1 : the slot of this tick
                 "scoreboard players operation #pos osmc_enc_t = #day osmc_enc_t\n"
                 "scoreboard players remove #pos osmc_enc_t %7\n"
-                "scoreboard players operation #pos osmc_enc_t *= #rolls osmc_enc_t\n"
+                "scoreboard players operation #pos osmc_enc_t *= %5 osmc_enc_t\n"
                 "scoreboard players operation #pos osmc_enc_t += #pos osmc_enc_t\n"
                 "scoreboard players operation #pos osmc_enc_t += #%2_w osmc_enc_t\n"
                 "scoreboard players operation #pos osmc_enc_t /= #%2_w2 osmc_enc_t\n"
@@ -707,11 +739,11 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 "scoreboard players operation #%2_k osmc_enc_t = #pos osmc_enc_t\n"
                 // the roll; the places answer through their markers
                 "execute store result score #enc_r osmc_enc_t run random value 1..100\n"
-                "execute unless score #enc_r osmc_enc_t <= #ch osmc_enc_t run return 0\n"
+                "execute unless score #enc_r osmc_enc_t <= %4 osmc_enc_t run return 0\n"
                 "scoreboard players set #go osmc_enc_t 0\n"
                 "execute as @a unless score #go osmc_enc_t matches 1.. at @s run function %3scan\n"
                 "execute as @a unless score #go osmc_enc_t matches 1.. at @s run function %3far\n")
-            .arg(QStringLiteral("%1..%2").arg(lo).arg(hi)).arg(id).arg(fnp).arg(lo);
+            .arg(QStringLiteral("%1..%2").arg(lo).arg(hi)).arg(id).arg(fnp).arg(chS).arg(rollsS).arg(lo);
     };
 
     for (int i = 0; i < kEncCount; ++i)
@@ -745,48 +777,69 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 13000, 23999, lamps, QStringLiteral("blink/"));
-                for (int j = 0; j < lamps.size(); ++j)
-                {
-                    const Prop& p = lamps[j];
-                    const QString dark = p.dir == kLightMast ? QStringLiteral("minecraft:calcite")
-                                                             : QStringLiteral("minecraft:air");
-                    const QString lit = p.dir == kLightHanging ? QStringLiteral("minecraft:lantern[hanging=true]")
-                                          : p.dir == kLightStanding ? QStringLiteral("minecraft:lantern")
-                                                                    : QStringLiteral("minecraft:glowstone");
-                    const int nLight = p.cells.size();
-                    const QString pth = ev + QStringLiteral("blink/%1/").arg(j);
-                    const QString fnp = fp + QStringLiteral("blink/%1/").arg(j);
-                    QString step = QStringLiteral(
-                        "# beat 1 puts the lamp out; the beats after bring its lights back, one by one\n"
-                        "scoreboard players add #bl_%1 osmc_enc_t 1\n"
-                        "execute if score #bl_%1 osmc_enc_t matches 1 run playsound minecraft:block.lever.click "
-                        "master @a[x=%2,y=%3,z=%4,distance=..32] %2 %3 %4 1.0 1.6\n")
-                        .arg(j).arg(p.x).arg(p.y + 3).arg(p.z);
-                    for (int c = 0; c < nLight; ++c)
-                    {
-                        const Cell& lc = p.cells.value(c);
-                        step += QStringLiteral(
-                            "execute if score #bl_%1 osmc_enc_t matches 1 run setblock %2 %3 %4 %5\n"
-                            "execute if score #bl_%1 osmc_enc_t matches %6 run setblock %2 %3 %4 %7\n")
-                            .arg(j).arg(lc.x).arg(lc.y).arg(lc.z).arg(dark).arg(c + 2).arg(lit);
-                    }
-                    for (int b = 1; b <= nLight; ++b)      // the last light is restored by the last beat
-                        step += QStringLiteral(
-                            "execute if score #bl_%1 osmc_enc_t matches %2 run schedule function %3 2s append\n")
-                            .arg(j).arg(b).arg(fnp + QStringLiteral("step"));
-                    step += QStringLiteral(
-                        "execute if score #bl_%1 osmc_enc_t matches %2.. run scoreboard players set #bl_%1 osmc_enc_t 0\n")
-                        .arg(j).arg(nLight + 1);
-                    add(pth + QStringLiteral("go.mcfunction"), QStringLiteral(
-                        "# the lamp's own lights are the cells of the prop; the blink runs only while\n"
-                        "# someone walks below, so nobody waits for a lamp that no one sees\n"
-                        "execute unless entity @a[x=%1,y=%2,z=%3,distance=..48] run return 0\n"
-                        "scoreboard players set #bl_%4 osmc_enc_t 0\n"
-                        "schedule function %5 1s replace\n")
-                        .arg(p.x).arg(p.y + 3).arg(p.z).arg(j).arg(fnp + QStringLiteral("step")).toUtf8());
-                    add(pth + QStringLiteral("step.mcfunction"), step.toUtf8());
-                }
+                // the dread's own dice (the owner's rule): a ladder of its own — from a dread of 25
+                // eight rolls at a quarter, from 50 sixteen at a half, from 75 thirty-two at a half,
+                // and at the full hundred sixty-four rolls at seventy in ten; below 25 the shared
+                // frame serves the lamp as before
+                body = QStringLiteral(
+                    "scoreboard players operation #blink_ch osmc_enc_t = #ch osmc_enc_t\n"
+                    "scoreboard players operation #blink_rolls osmc_enc_t = #rolls osmc_enc_t\n"
+                    "execute if score #dread osmc_enc_t matches 25.. run scoreboard players set #blink_rolls osmc_enc_t 8\n"
+                    "execute if score #dread osmc_enc_t matches 25.. run scoreboard players set #blink_ch osmc_enc_t 25\n"
+                    "execute if score #dread osmc_enc_t matches 50.. run scoreboard players set #blink_rolls osmc_enc_t 16\n"
+                    "execute if score #dread osmc_enc_t matches 50.. run scoreboard players set #blink_ch osmc_enc_t 50\n"
+                    "execute if score #dread osmc_enc_t matches 75.. run scoreboard players set #blink_rolls osmc_enc_t 32\n"
+                    "execute if score #dread osmc_enc_t matches 100 run scoreboard players set #blink_rolls osmc_enc_t 64\n"
+                    "execute if score #dread osmc_enc_t matches 100 run scoreboard players set #blink_ch osmc_enc_t 70\n")
+                    + nearRoll(id, 13000, 23999, lamps, QStringLiteral("blink/"),
+                               QStringLiteral("#blink_ch"), QStringLiteral("#blink_rolls"), 48,
+                               QString(),
+                               QStringLiteral("tag @s add osmc.blinking\n"
+                                              "scoreboard players reset @s osmc_blinkb\n"));
+                // No per-place files at all (the owner's pumpkin lesson): thousands of anchors
+                // are inert markers, the win only tags its marker, and ONE shared step function
+                // beats for every style — which light to switch is a marker tag baked by the
+                // exporter (osmc.lam0 park stand, osmc.lam1..4 the street wing toward the road,
+                // osmc.lam5 the OSM mast). The watch runs on the jack's two-second beat.
+                tickBlink += QStringLiteral(
+                    "scoreboard players add #blink_t osmc_enc_t 1\n"
+                    "execute if score #blink_t osmc_enc_t matches 40.. run function osmc_enc:ev/blink/watch\n"
+                    "execute if score #blink_t osmc_enc_t matches 40.. run scoreboard players set #blink_t osmc_enc_t 0\n");
+                add(ev + QStringLiteral("blink/watch.mcfunction"), QByteArray(
+                    "# every two seconds the watch beats for the lamps ev/blink/near tagged; the\n"
+                    "# thousands of anchors that do not blink cost it one filtered scan only. No\n"
+                    "# enable guard: a blink started while the legend was on runs its beats out\n"
+                    "# even when the owner turns it off in between, so no lamp is left dark\n"
+                    "execute as @e[type=minecraft:marker,tag=osmc.blinking] at @s "
+                    "run function osmc_enc:ev/blink/step\n"));
+                add(ev + QStringLiteral("blink/step.mcfunction"), QByteArray(
+                    "# the shared beat of every lamp style, rung at the tagged marker itself.\n"
+                    "# Beat 1 puts the lights out (a mast's dark is calcite, a post's dark is\n"
+                    "# the empty cell), the beats after bring them back one by one; the post is\n"
+                    "# done after two beats, the mast after three, and the watch lets go. A\n"
+                    "# marker of an older bake carries no style tag - it beats into nothing\n"
+                    "# and lets go on the second beat.\n"
+                    "scoreboard players add @s osmc_blinkb 1\n"
+                    "execute if score @s osmc_blinkb matches 1 run playsound minecraft:block.lever.click "
+                    "master @a[distance=..32] ~ ~3 ~ 1.0 1.6\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam5] run setblock ~ ~3 ~ minecraft:calcite\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam5] run setblock ~ ~6 ~ minecraft:calcite\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam0] run setblock ~ ~4 ~ minecraft:air\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam1] run setblock ~1 ~5 ~ minecraft:air\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam2] run setblock ~-1 ~5 ~ minecraft:air\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam3] run setblock ~ ~5 ~1 minecraft:air\n"
+                    "execute if score @s osmc_blinkb matches 1 if entity @s[tag=osmc.lam4] run setblock ~ ~5 ~-1 minecraft:air\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam0] run setblock ~ ~4 ~ minecraft:lantern\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam1] run setblock ~1 ~5 ~ minecraft:lantern[hanging=true]\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam2] run setblock ~-1 ~5 ~ minecraft:lantern[hanging=true]\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam3] run setblock ~ ~5 ~1 minecraft:lantern[hanging=true]\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam4] run setblock ~ ~5 ~-1 minecraft:lantern[hanging=true]\n"
+                    "execute if score @s osmc_blinkb matches 2 if entity @s[tag=osmc.lam5] run setblock ~ ~3 ~ minecraft:glowstone\n"
+                    "execute if score @s osmc_blinkb matches 3 run setblock ~ ~6 ~ minecraft:glowstone\n"
+                    "execute if score @s osmc_blinkb matches 2 unless entity @s[tag=osmc.lam5] run tag @s remove osmc.blinking\n"
+                    "execute if score @s osmc_blinkb matches 2 unless entity @s[tag=osmc.lam5] run scoreboard players reset @s osmc_blinkb\n"
+                    "execute if score @s osmc_blinkb matches 3.. run tag @s remove osmc.blinking\n"
+                    "execute if score @s osmc_blinkb matches 3.. run scoreboard players reset @s osmc_blinkb\n"));
             }
         }
         else if (id == QLatin1String("local_rain"))
@@ -795,10 +848,11 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 0, 23999, lamps, QStringLiteral("rain/"));
-                for (int j = 0; j < lamps.size(); ++j)
+                body = nearRoll(id, 0, 23999, lamp120, QStringLiteral("rain/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag);
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const int top = p.cells.isEmpty() ? p.y + 6 : p.cells.last().y;    // the highest light
                     const QString pth = ev + QStringLiteral("rain/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("rain/%1/").arg(j);
@@ -1069,7 +1123,20 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (crosses.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 12000, 23999, crosses, QStringLiteral("flash/"));
+                // the same dread ladder as the blinking lamp (the owner's word): the mast flickers
+                // by it too
+                body = QStringLiteral(
+                    "scoreboard players operation #flash_ch osmc_enc_t = #ch osmc_enc_t\n"
+                    "scoreboard players operation #flash_rolls osmc_enc_t = #rolls osmc_enc_t\n"
+                    "execute if score #dread osmc_enc_t matches 25.. run scoreboard players set #flash_rolls osmc_enc_t 8\n"
+                    "execute if score #dread osmc_enc_t matches 25.. run scoreboard players set #flash_ch osmc_enc_t 25\n"
+                    "execute if score #dread osmc_enc_t matches 50.. run scoreboard players set #flash_rolls osmc_enc_t 16\n"
+                    "execute if score #dread osmc_enc_t matches 50.. run scoreboard players set #flash_ch osmc_enc_t 50\n"
+                    "execute if score #dread osmc_enc_t matches 75.. run scoreboard players set #flash_rolls osmc_enc_t 32\n"
+                    "execute if score #dread osmc_enc_t matches 100 run scoreboard players set #flash_rolls osmc_enc_t 64\n"
+                    "execute if score #dread osmc_enc_t matches 100 run scoreboard players set #flash_ch osmc_enc_t 70\n")
+                    + nearRoll(id, 12000, 23999, crosses, QStringLiteral("flash/"),
+                               QStringLiteral("#flash_ch"), QStringLiteral("#flash_rolls"), 80);
                 for (int j = 0; j < crosses.size(); ++j)
                 {
                     const Prop& p = crosses[j];
@@ -1865,35 +1932,53 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             }
         }
         else if (id == QLatin1String("bench_otherworld"))
-        {   // the bench not for everyone (a user request): about every three minutes the fog walks the
-            // city and with a chance takes ONE oak bench within 50 blocks of a player - its seat turns
-            // dark oak (seen from afar) while the former chosen one becomes ordinary oak again, so the
-            // fog always sits on exactly one bench. Standing a second in the clearing around the dark
-            // bench (the seat plus two blocks) sinks the sitter into the fog park; the way home glows
-            // underfoot before the middle park seat. The
-            // choice is let go at dawn and when somebody is taken.
+        {   // the bench not for everyone (a user request): every half-minute the fog is asked
+            // to take an oak bench within 50 blocks of a person - its seat turns dark oak while a
+            // former seat becomes ordinary oak again. How many seats sit dark at once is the dread
+            // of the city (the owner's tiers, the second word: one dark bench in a park of thirty
+            // was no findable event at all): two below fifty, then fifteen, twenty-five and forty
+            // per cent of the pool, never fewer than 2/2/3/4. Every dark seat twinkles end rods
+            // through the night to be seen from afar. Standing a second in the clearing around a
+            // dark bench (the seat plus two blocks) sinks the sitter into the fog park; the way
+            // home glows far to the south of the lawn. The choice is let go at dawn and when
+            // somebody is taken.
             if (benches.isEmpty()) body = noPlace;
             else
             {
                 const int nB = benches.size();
-                // The body runs once per cycle (200 t): a countdown of 18 cycles is the three minutes.
-                // Its first two lines let the bench go when the dawn ends the fog's walk.
+                const int lim1 = 2;                                       // the fog's seats at
+                const int lim2 = qMax(2, (nB * 15 + 50) / 100);           //  two, then a fatter
+                const int lim3 = qMax(3, (nB * 25 + 50) / 100);           //  slice of the pool by
+                const int lim4 = qMax(4, (nB * 40 + 50) / 100);           //  the night's dread
+                // The body runs once per cycle (200 t): a countdown of 3 cycles asks the fog
+                // every half-minute now (the owner: the three-minute rhythm almost never lit a
+                // bench in a park full of them). Its first lines release the benches at dawn and
+                // let every dark seat turn ordinary oak again.
                 body = QStringLiteral(
-                    "# the fog walks the city: about every three minutes it may choose a bench near a person\n"
-                    "execute if score #fob_cur osmc_enc_t matches 0.. unless score #day osmc_enc_t"
+                    "# the fog walks the city: every half-minute it may choose a bench near a person\n"
+                    "execute if score #fob_n osmc_enc_t matches 1.. unless score #day osmc_enc_t"
                     " matches 13000..23999 run function osmc_enc:ev/fob/quiet\n"
-                    "execute if score #fob_cur osmc_enc_t matches 0.. unless score #day osmc_enc_t"
-                    " matches 13000..23999 run scoreboard players set #fob_cur osmc_enc_t -1\n"
+                    "execute if score #fob_n osmc_enc_t matches 1.. unless score #day osmc_enc_t"
+                    " matches 13000..23999 run scoreboard players set #fob_n osmc_enc_t 0\n"
                     "scoreboard players remove #fob_cd osmc_enc_t 1\n"
                     "execute unless score #fob_cd osmc_enc_t matches ..0 run return 0\n"
-                    "scoreboard players set #fob_cd osmc_enc_t 18\n"
+                    "scoreboard players set #fob_cd osmc_enc_t 3\n"
                     "execute unless score #day osmc_enc_t matches 13000..23999 run return 0\n"
                     "execute store result score #enc_r osmc_enc_t run random value 1..100\n"
-                    "execute unless score #enc_r osmc_enc_t matches 1..40 run return 0\n"
-                    "# the former bench becomes ordinary before the new one goes dark\n"
-                    "execute if score #fob_cur osmc_enc_t matches 0.. run function osmc_enc:ev/fob/quiet\n"
-                    "scoreboard players set #fob_cur osmc_enc_t -1\n"
-                    "scoreboard players set #fob_h osmc_enc_t 0\n"
+                    "execute unless score #enc_r osmc_enc_t matches 1..60 run return 0\n"   // (a user word)
+                    "# how many seats the fog may keep dark at once is the dread of the city\n"
+                    "scoreboard players set #fob_lim osmc_enc_t %1\n"
+                    "execute if score #dread osmc_enc_t matches 50.. run scoreboard players set #fob_lim osmc_enc_t %2\n"
+                    "execute if score #dread osmc_enc_t matches 75.. run scoreboard players set #fob_lim osmc_enc_t %3\n"
+                    "execute if score #dread osmc_enc_t matches 100.. run scoreboard players set #fob_lim osmc_enc_t %4\n"
+                    "scoreboard players set #fob_n osmc_enc_t 0\n")
+                    .arg(lim1).arg(lim2).arg(lim3).arg(lim4);
+                for (int k = 0; k < nB; ++k)                 // how many seats of the pool sit dark now
+                    body += QStringLiteral(
+                        "execute if score #fob_u_%1 osmc_enc_t matches 1 run scoreboard players add #fob_n osmc_enc_t 1\n").arg(k);
+                body += QStringLiteral(
+                    // at the cap the fog moves on: one dark seat becomes ordinary oak again
+                    "execute if score #fob_n osmc_enc_t >= #fob_lim osmc_enc_t run function osmc_enc:ev/fob/rotate\n"
                     "scoreboard players set #fob_ok osmc_enc_t 0\n"
                     // the walk of the place list starts at a random bench and closes over on itself:
                     // the first one near a person wins, a fixed order would always choose the same
@@ -1906,12 +1991,16 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         " run scoreboard players set #fob_c osmc_enc_t 0\n").arg(nB);
                 QString pick = QStringLiteral("# the bench #fob_c points at; #fob_ok says it has been taken\n");
                 QString quietAll = QStringLiteral("# the fog leaves its bench: the wood becomes ordinary oak again\n");
-                QString watch = QStringLiteral("# the fog's bench watched every tick: standing in its clearing fills #fob_h\n");
+                QString watch = QStringLiteral(
+                    "# the fog's benches watched every tick: standing in a clearing fills its own counter\n");
                 QString take = QStringLiteral(
-                    "# the way in: a second in the clearing around the fog's bench, and the city falls silent\n"
-                    "scoreboard players set #fob_h osmc_enc_t 0\n");
-                QString back = QStringLiteral("# the way out of the fog park: back to the bench this person stood at\n");
-                // the dimension is pure data — a void flat world of one biome under a frozen dusk;
+                    "# the way in: whoever has stood a second in a fog's clearing sinks into the park\n");
+                QString rotate = QStringLiteral(
+                    "# the fog moves on: the first of its dark benches becomes ordinary oak again\n"
+                    "scoreboard players set #fob_gone osmc_enc_t -1\n");
+                QString home = QStringLiteral(
+                    "# whose visit is this: every guest walks back to the bench they stood at\n");
+                // the dimension is pure data — a void flat world of one biome under a frozen midnight;
                 // the fields the target formats do not know are ignored, the required ones are there
                 add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/dimension/fogpark.json"), QByteArray(
                     "{\"type\":\"osmc_enc:fog\",\"generator\":{\"type\":\"minecraft:flat\",\"settings\":{"
@@ -1920,47 +2009,59 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 // the park is rebuilt idempotently on every world load; its nine chunks stay force-
                 // loaded so the bake below always lands on real ground (nine void chunks, no cost)
                 add(ev + QStringLiteral("fob/build.mcfunction"), QByteArray(
-                    "# the fog park: rebuilt on every load, its lawn spans -9..9 at y=-61\n"
-                    "execute in osmc_enc:fogpark run forceload add -16 -16 16 16\n"
+                    "# the fog park: rebuilt on every load, its lawn spans -30..30 at y=-61\n"
+                    "execute in osmc_enc:fogpark run forceload add -3 -3 3 3\n"
                     "schedule function osmc_enc:ev/fob/bake 2s replace\n"));
-                add(ev + QStringLiteral("fob/bake.mcfunction"), QByteArray(
-                    "# the bedrock floor: what lies under the park is nobody's business\n"
-                    "execute in osmc_enc:fogpark run fill -10 -62 -10 10 -62 10 minecraft:bedrock\n"
-                    "execute in osmc_enc:fogpark run fill -9 -61 -9 9 -61 9 minecraft:moss_block\n"
-                    "execute in osmc_enc:fogpark run fill -1 -61 -9 1 -61 9 minecraft:dirt_path\n"
-                    "# the way home glows underfoot (a user request): sea lanterns at lawn level right\n"
-                    "# before the middle seat - the fog cannot hide the exit from its guest any more\n"
-                    "execute in osmc_enc:fogpark run fill -1 -61 -4 1 -61 0 minecraft:sea_lantern\n"
-                    "# the lawn line is swept first: stray water of an old bake goes back to air\n"
-                    "execute in osmc_enc:fogpark run fill -9 -60 -9 9 -60 9 minecraft:air\n"
-                    "# the pond sits IN the lawn at its own level (the moss walls hold it); a pond\n"
-                    "# poured OVER the ground walked its water across the park to the seats and the\n"
-                    "# exit, and the guest of the fog never got back (a user catch)\n"
-                    "execute in osmc_enc:fogpark run fill -6 -61 -6 -4 -61 -3 minecraft:water\n"
-                    "# the railing: nobody should walk off the edge of the world while looking for a way out\n"
-                    "execute in osmc_enc:fogpark run fill -9 -60 -9 9 -60 -9 minecraft:oak_fence\n"
-                    "execute in osmc_enc:fogpark run fill -9 -60 9 9 -60 9 minecraft:oak_fence\n"
-                    "execute in osmc_enc:fogpark run fill -9 -60 -9 -9 -60 9 minecraft:oak_fence\n"
-                    "execute in osmc_enc:fogpark run fill 9 -60 -9 9 -60 9 minecraft:oak_fence\n"
-                    "# the three seats by the path face the pond; the exit waits before the middle one\n"
-                    "execute in osmc_enc:fogpark run setblock 0 -60 -3 minecraft:oak_stairs[facing=south]\n"
-                    "execute in osmc_enc:fogpark run setblock -3 -60 -3 minecraft:oak_stairs[facing=south]\n"
-                    "execute in osmc_enc:fogpark run setblock 3 -60 -3 minecraft:oak_stairs[facing=south]\n"
-                    "execute in osmc_enc:fogpark run setblock -8 -60 -8 minecraft:sea_lantern\n"
-                    "execute in osmc_enc:fogpark run setblock 8 -60 -8 minecraft:sea_lantern\n"
-                    "execute in osmc_enc:fogpark run setblock -8 -60 8 minecraft:sea_lantern\n"
-                    "execute in osmc_enc:fogpark run setblock 8 -60 8 minecraft:sea_lantern\n"
-                    "# the trees: trunks of three kinds, crowns of one gray — the fog does not tear\n"
-                    "execute in osmc_enc:fogpark run fill -6 -60 4 -6 -56 4 minecraft:dark_oak_log\n"
-                    "execute in osmc_enc:fogpark run fill -8 -55 2 -4 -53 6 minecraft:light_gray_wool\n"
-                    "execute in osmc_enc:fogpark run fill 5 -60 5 5 -56 5 minecraft:oak_log\n"
-                    "execute in osmc_enc:fogpark run fill 3 -55 3 7 -53 7 minecraft:light_gray_wool\n"
-                    "execute in osmc_enc:fogpark run fill 4 -60 -7 4 -56 -7 minecraft:birch_log\n"
-                    "execute in osmc_enc:fogpark run fill 2 -55 -9 6 -53 -5 minecraft:light_gray_wool\n"));
-                load += QStringLiteral("scoreboard players set #fob_h osmc_enc_t 0\n"
-                                       "scoreboard players set #fob_cur osmc_enc_t -1\n"
-                                       "scoreboard players set #fob_home osmc_enc_t -1\n"
-                                       "scoreboard players set #fob_cd osmc_enc_t 18\n"
+                {   // the big lawn (a user word: the old pocket park was ten times too small): the
+                    // same fog, ten times the grass - the seats, the pond and the trees move apart
+                    QString bake = QStringLiteral(
+                        "# the bedrock floor: what lies under the park is nobody's business\n"
+                        "execute in osmc_enc:fogpark run fill -34 -62 -34 34 -62 34 minecraft:bedrock\n"
+                        "execute in osmc_enc:fogpark run fill -30 -61 -30 30 -61 30 minecraft:moss_block\n"
+                        "execute in osmc_enc:fogpark run fill -1 -61 -30 1 -61 30 minecraft:dirt_path\n"
+                        "execute in osmc_enc:fogpark run fill -30 -61 -1 30 -61 1 minecraft:dirt_path\n"
+                        "# the way home glows at the far south end of the lawn: a whole park away\n"
+                        "# from the arrival, so the guest never lands on the exit as they did before\n"
+                        "execute in osmc_enc:fogpark run fill -1 -61 22 1 -61 27 minecraft:sea_lantern\n"
+                        "# the lawn line is swept first: stray water of an old bake goes back to air\n"
+                        "execute in osmc_enc:fogpark run fill -30 -60 -30 30 -60 30 minecraft:air\n"
+                        "# the pond sits IN the lawn at its own level (the moss walls hold it)\n"
+                        "execute in osmc_enc:fogpark run fill -14 -61 -16 -8 -61 -10 minecraft:water\n"
+                        "# the railing: nobody should walk off the edge of the world while looking for a way out\n"
+                        "execute in osmc_enc:fogpark run fill -30 -60 -30 30 -60 -30 minecraft:oak_fence\n"
+                        "execute in osmc_enc:fogpark run fill -30 -60 30 30 -60 30 minecraft:oak_fence\n"
+                        "execute in osmc_enc:fogpark run fill -30 -60 -30 -30 -60 30 minecraft:oak_fence\n"
+                        "execute in osmc_enc:fogpark run fill 30 -60 -30 30 -60 30 minecraft:oak_fence\n"
+                        "# the three seats by the crossing face the pond; the exit waits far to the south\n"
+                        "execute in osmc_enc:fogpark run setblock 0 -60 -3 minecraft:oak_stairs[facing=south]\n"
+                        "execute in osmc_enc:fogpark run setblock -3 -60 -3 minecraft:oak_stairs[facing=south]\n"
+                        "execute in osmc_enc:fogpark run setblock 3 -60 -3 minecraft:oak_stairs[facing=south]\n"
+                        // the lawn's middle stays unlit (a user word: as dark as a common night) —
+                        // only the boundary posts and the way home glow; the -60 sweep erases the
+                        // middle lamps of an older bake
+                        "execute in osmc_enc:fogpark run setblock -28 -60 -28 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:fogpark run setblock 28 -60 -28 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:fogpark run setblock -28 -60 28 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:fogpark run setblock 28 -60 28 minecraft:sea_lantern\n");
+                    static const int kSeatZ[6] = { -24, -16, -8, 8, 16, 24 };    // the long lawn's stops
+                    for (const int z : kSeatZ)
+                        bake += QStringLiteral(
+                            "execute in osmc_enc:fogpark run setblock -4 -60 %1 minecraft:oak_stairs[facing=east]\n"
+                            "execute in osmc_enc:fogpark run setblock 4 -60 %1 minecraft:oak_stairs[facing=west]\n").arg(z);
+                    static const int kTree[9][3] = {          // trunks of three kinds, crowns of one gray
+                        { -15, -15, 0 }, { 15, 15, 1 }, { -24, 10, 2 }, { 24, -10, 0 }, { 10, 20, 1 },
+                        { -10, -24, 2 }, { 22, 24, 0 }, { -22, -24, 1 }, { 20, -22, 2 } };
+                    static const char* const kTrunk[3] = { "dark_oak_log", "oak_log", "birch_log" };
+                    for (const auto& t : kTree)
+                        bake += QStringLiteral(
+                            "execute in osmc_enc:fogpark run fill %1 -60 %2 %1 -56 %2 minecraft:%3\n"
+                            "execute in osmc_enc:fogpark run fill %4 -55 %5 %6 -53 %7 minecraft:light_gray_wool\n")
+                            .arg(t[0]).arg(t[1]).arg(QLatin1String(kTrunk[t[2]]))
+                            .arg(t[0] - 2).arg(t[1] - 2).arg(t[0] + 2).arg(t[1] + 2);
+                    add(ev + QStringLiteral("fob/bake.mcfunction"), bake.toUtf8());
+                }
+                load += QStringLiteral("scoreboard objectives add osmc_fobb dummy\n"  // each guest's own bench
+                                       "scoreboard players set #fob_cd osmc_enc_t 3\n"
                                        "schedule function osmc_enc:ev/fob/build 5s replace\n");
                 // the ride in; both moves across the dimension border are the map makers' way:
                 // a tag in one context, the tp in the other
@@ -1974,8 +2075,8 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     "execute in osmc_enc:fogpark positioned 0.5 -60 0.5 run playsound minecraft:ambient.cave"
                     " master @a[tag=osmc_fog] ~ ~ ~ 0.5 0.7\n"
                     "execute in osmc_enc:fogpark positioned 0.5 -60 0.5 run title @a[tag=osmc_fog] actionbar"
-                    " {\"text\":\"the city fell silent - this park is on no map; the way home glows "
-                    "underfoot by the middle seat\",\"color\":\"gray\",\"italic\":true}\n"
+                    " {\"text\":\"the city fell silent - this park is on no map; the way home glows at "
+                    "the far south end of the lawn, follow the light\",\"color\":\"gray\",\"italic\":true}\n"
                     "tag @a[tag=osmc_fog] remove osmc_fog\n"));
                 static const char* const kFaceN[4] = { "north", "east", "south", "west" };   // the kDirNames order of the stair ids
                 for (int j = 0; j < nB; ++j)
@@ -2007,203 +2108,593 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                     }
                     add(pth + QStringLiteral("try.mcfunction"), (QStringLiteral(
                         "# a candidate for tonight: the fog sits where a person stands close enough to see\n"
-                        "# the bench change (50 blocks), the first such bench of the walk is the chosen one\n"
+                        "# the bench change (50 blocks); a bench the fog already sits on is passed by\n"
+                        "execute if score #fob_u_%4 osmc_enc_t matches 1 run return 0\n"
                         "execute in minecraft:overworld positioned %1 %2 %3 unless entity @a[distance=..50] run return 0\n"
                         "scoreboard players set #fob_ok osmc_enc_t 1\n"
-                        "scoreboard players set #fob_cur osmc_enc_t %4\n")
+                        "scoreboard players set #fob_u_%4 osmc_enc_t 1\n"
+                        "scoreboard players set #fob_h_%4 osmc_enc_t 0\n")
                         .arg(t.x).arg(t.y).arg(t.z).arg(j)
                         + dark + QStringLiteral(
                         "particle minecraft:cloud %1 %2 %3 1 0.5 1 0.02 30\n"
                         "playsound minecraft:block.wood.place master @a[x=%1,y=%2,z=%3,distance=..24] %1 %2 %3 0.4 0.6\n")
                         .arg(t.x).arg(t.y).arg(t.z)).toUtf8());
-                    add(pth + QStringLiteral("quiet.mcfunction"), restock.toUtf8());
+                    add(pth + QStringLiteral("quiet.mcfunction"), (restock + QStringLiteral(
+                        "scoreboard players set #fob_u_%1 osmc_enc_t 0\n").arg(j)).toUtf8());
                     // the fog took this bench: whoever stood in its clearing is in the park now, the
-                    // wood forgets its darkness, and #fob_home knows where the way out must lead back to
+                    // wood forgets its darkness, and the person carries the number of their own seat
                     add(pth + QStringLiteral("take.mcfunction"), QStringLiteral(
+                        "scoreboard players set #fob_h_%2 osmc_enc_t 0\n"
                         "tag @a[%1] add osmc_fog\n"
                         "execute unless entity @a[tag=osmc_fog] run return 0\n"
-                        "scoreboard players set #fob_home osmc_enc_t %2\n"
+                        "scoreboard players set @a[tag=osmc_fog] osmc_fobb %2\n"
                         "function osmc_enc:ev/fob/enter\n"
                         "function osmc_enc:ev/fob/%2/quiet\n"
-                        "scoreboard players set #fob_cur osmc_enc_t -1\n")
+                        "scoreboard players remove #fob_n osmc_enc_t 1\n")
                         .arg(zone).arg(j).toUtf8());
-                    add(pth + QStringLiteral("leave.mcfunction"), QStringLiteral(
-                        "# up from the park bench - the city takes this person back to the seat\n"
-                        "execute in osmc_enc:fogpark run tag @a[x=-1,y=-60,z=-4,dx=2,dy=1,dz=4] add osmc_back\n"
-                        "execute if entity @a[tag=osmc_back] in minecraft:overworld positioned %1 %2 %3"
-                        " run tp @a[tag=osmc_back] ~ ~ ~\n"
-                        "execute if entity @a[tag=osmc_back] in minecraft:overworld positioned %1 %2 %3"
-                        " run playsound minecraft:block.grass.break master @a[distance=..16]"
-                        " ~ ~ ~ 1.0 0.6\n"
-                        "execute if entity @a[tag=osmc_back] in minecraft:overworld positioned %1 %2 %3"
-                        " run title @a[tag=osmc_back] actionbar"
-                        " {\"text\":\"the traffic came back - the bench here is cold, as it should be\","
-                        "\"color\":\"gray\",\"italic\":true}\n"
-                        "tag @a[tag=osmc_back] remove osmc_back\n"
-                        "scoreboard players set #fob_home osmc_enc_t -1\n")
-                        .arg(t.x).arg(t.y).arg(t.z).toUtf8());
                     pick += QStringLiteral("execute if score #fob_c osmc_enc_t matches %1"
                                            " run function osmc_enc:ev/fob/%1/try\n").arg(j);
-                    quietAll += QStringLiteral("execute if score #fob_cur osmc_enc_t matches %1"
+                    quietAll += QStringLiteral("execute if score #fob_u_%1 osmc_enc_t matches 1"
                                                " run function osmc_enc:ev/fob/%1/quiet\n").arg(j);
+                    rotate += QStringLiteral(
+                        "execute if score #fob_gone osmc_enc_t matches -1 if score #fob_u_%1 osmc_enc_t matches 1"
+                        " run scoreboard players set #fob_gone osmc_enc_t %1\n"
+                        "execute if score #fob_gone osmc_enc_t matches %1 run function osmc_enc:ev/fob/%1/quiet\n").arg(j);
                     watch += QStringLiteral(
-                        "execute if score #fob_cur osmc_enc_t matches %1 in minecraft:overworld"
-                        " if entity @a[%2] run scoreboard players add #fob_h osmc_enc_t 1\n"
-                        "execute if score #fob_cur osmc_enc_t matches %1 in minecraft:overworld"
-                        " unless entity @a[%2] run scoreboard players set #fob_h osmc_enc_t 0\n")
-                        .arg(j).arg(zone);
+                        "execute if score #fob_u_%1 osmc_enc_t matches 1 in minecraft:overworld"
+                        " if entity @a[%2] run scoreboard players add #fob_h_%1 osmc_enc_t 1\n"
+                        "execute if score #fob_u_%1 osmc_enc_t matches 1 in minecraft:overworld"
+                        " unless entity @a[%2] run scoreboard players set #fob_h_%1 osmc_enc_t 0\n"
+                        "execute if score #fob_u_%1 osmc_enc_t matches 1 in minecraft:overworld"
+                        " positioned %3 %4 %5 run particle minecraft:end_rod %3 %4 %5 1.5 0.5 1.5 0.02 1\n")
+                        .arg(j).arg(zone).arg(t.x).arg(t.y).arg(t.z);
                     take += QStringLiteral(
-                        "execute if score #fob_cur osmc_enc_t matches %1 in minecraft:overworld"
+                        "execute if score #fob_h_%1 osmc_enc_t matches 20.. in minecraft:overworld"
+                        " run particle minecraft:cloud %2 %3 %4 2 1 2 0.02 60\n"
+                        "execute if score #fob_h_%1 osmc_enc_t matches 20.. in minecraft:overworld"
                         " run function osmc_enc:ev/fob/%1/take\n")
-                        .arg(j);
-                    back += QStringLiteral("execute if score #fob_home osmc_enc_t matches %1"
-                                           " run function osmc_enc:ev/fob/%1/leave\n").arg(j);
+                        .arg(j).arg(t.x).arg(t.y).arg(t.z);
+                    home += QStringLiteral(
+                        "execute as @a[scores={osmc_fobb=%1},tag=osmc_back] in minecraft:overworld positioned %2 %3 %4"
+                        " run tp @s ~ ~ ~\n"
+                        "execute as @a[scores={osmc_fobb=%1},tag=osmc_back] in minecraft:overworld positioned %2 %3 %4"
+                        " run particle minecraft:cloud ~ ~1 ~ 1 0.5 1 0.02 40\n"
+                        "execute as @a[scores={osmc_fobb=%1},tag=osmc_back] in minecraft:overworld positioned %2 %3 %4"
+                        " run playsound minecraft:block.grass.break master @a[distance=..16] ~ ~ ~ 1.0 0.6\n"
+                        "execute as @a[scores={osmc_fobb=%1},tag=osmc_back] in minecraft:overworld positioned %2 %3 %4"
+                        " run title @a[distance=..8] actionbar"
+                        " {\"text\":\"the traffic came back - the bench here is cold, as it should be\","
+                        "\"color\":\"gray\",\"italic\":true}\n")
+                        .arg(j).arg(t.x).arg(t.y).arg(t.z);
                 }
                 add(ev + QStringLiteral("fob/pick.mcfunction"), pick.toUtf8());
                 add(ev + QStringLiteral("fob/quiet.mcfunction"), quietAll.toUtf8());
+                add(ev + QStringLiteral("fob/rotate.mcfunction"), rotate.toUtf8());
                 add(ev + QStringLiteral("fob/watch.mcfunction"), watch.toUtf8());
                 add(ev + QStringLiteral("fob/take.mcfunction"), take.toUtf8());
-                add(ev + QStringLiteral("fob/back.mcfunction"), back.toUtf8());
-                // the tick hooks of the fog's bench: a second (20 ticks) standing in the clearing of
-                // the chosen one is the way in; standing on the glowing tile is the way back
+                add(ev + QStringLiteral("fob/home.mcfunction"), (home + QStringLiteral(
+                    "scoreboard players reset @a[tag=osmc_back] osmc_fobb\n"
+                    "tag @a[tag=osmc_back] remove osmc_back\n")).toUtf8());
+                add(ev + QStringLiteral("fob/back.mcfunction"), QByteArray(
+                    "# the way out of the fog park: the glowing pad at the far south end of the lawn,\n"
+                    "# a whole lawn away from where the guest arrives - nobody bounces on landing now\n"
+                    "tag @a[x=-1,y=-60,z=22,dx=3,dy=1,dz=6] add osmc_back\n"
+                    "execute if entity @a[tag=osmc_back] run function osmc_enc:ev/fob/home\n"));
                 tickFob = QStringLiteral(
-                    "execute if score #fob_cur osmc_enc_t matches 0.. run function osmc_enc:ev/fob/watch\n"
-                    "execute if score #fob_h osmc_enc_t matches 20.. run function osmc_enc:ev/fob/take\n"
-                    "execute if score #fob_home osmc_enc_t matches 0.. run function osmc_enc:ev/fob/back\n");
+                    "execute if score #fob_n osmc_enc_t matches 1.. run function osmc_enc:ev/fob/watch\n"
+                    "execute if score #fob_n osmc_enc_t matches 1.. run function osmc_enc:ev/fob/take\n"
+                    "execute in osmc_enc:fogpark if entity @a[scores={osmc_fobb=0..}] run function osmc_enc:ev/fob/back\n");
                 cycle += QStringLiteral(
-                    "execute in osmc_enc:fogpark positioned 0.5 -60 0.5 if entity @a[distance=..40]"
-                    " run particle minecraft:cloud 0.5 -59 0.5 9 2 9 0.03 80\n"
-                    "execute in osmc_enc:fogpark positioned 0.5 -60 -2 if entity @a[distance=..40]"
-                    " run particle minecraft:end_rod 0.5 -58.5 -2 1 1 1 0.005 6\n");
+                    "execute in osmc_enc:fogpark positioned 0 -58 0 if entity @a[distance=..80]"
+                    " run particle minecraft:cloud 0 -58 0 34 1.5 34 0.008 160\n"
+                    "execute in osmc_enc:fogpark positioned 0 -56 0 if entity @a[distance=..80]"
+                    " run particle minecraft:end_rod 0 -56 0 38 3 38 0.015 90\n"
+                    "execute in osmc_enc:fogpark positioned 0 -57 0 if entity @a[distance=..80]"
+                    " run particle minecraft:soul_fire_flame 0 -57 0 32 2 32 0 24\n");
             }
         }
         else if (id == QLatin1String("floor_half"))
-        {   // the floor between the floors: after midnight the stairwell of a tall house grows a
-            // door that is on no plan of the house; whoever opens it from the flight is standing on
-            // the same landing mirrored - windows into the void, doors onto nothing - and only ONE
-            // of the four doors of that floor lets the guest back, one door per guest, chosen by
-            // the floor at the trade (the owner's rule). The floor receives each guest
-            // fifty-fifty: a chest left in the hall, or company that did not come from the city
-            // above (docs/city-encounters.md)
+        {   // the floor between the floors: after midnight the stairwell of a tall house grows
+            // a door that is on no plan of the house; whoever opens it from the flight is standing
+            // in a MAZE of mirrored corridors - windows into the void, doors onto nothing - and
+            // only ONE of the four outside doors of the maze lets the guest back, chosen by the
+            // floor at the trade (the owner's rule). The floor receives each guest fifty-fifty: a
+            // chest left in the middle hall, or company; the one company that hears hearts keeps
+            // a straight corridor of its own, doubled in size, far to the east of the maze
+            // (docs/city-encounters.md)
             if (halfs.isEmpty()) body = noPlace;
             else
             {
                 body = nearRoll(id, 13000, 23999, halfs, QStringLiteral("hf/"));
-                // the mirrored floor stands in its own void dimension (the dusk type is shared
+                // the mirrored floor stands in its own void dimension (the midnight type is shared
                 // with the fog park and written below the loop)
                 add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/dimension/half.json"), QByteArray(
                     "{\"type\":\"osmc_enc:fog\",\"generator\":{\"type\":\"minecraft:flat\",\"settings\":{"
                     "\"biome\":\"minecraft:the_void\",\"layers\":[],\"features\":false,\"lakes\":false}}}"));
-                // the floor is rebuilt idempotently on every load; its nine chunks stay force-loaded
+                // the floor is rebuilt idempotently on every load; its chunks stay force-loaded by the two boxes
                 add(ev + QStringLiteral("hf/build.mcfunction"), QByteArray(
-                    "# the floor of no plan: rebuilt on every load, the hall spans -6..6 at y=-40\n"
-                    "execute in osmc_enc:half run forceload add -16 -16 16 16\n"
+                    "# the floor of no plan: rebuilt on every load, the drawing spans -50..49 at\n"
+                    "# y=-41, the warden's corridor east of it - both watched by two boxes\n"
+                    "execute in osmc_enc:half run forceload add -4 -2 3 1\n"
+                    "execute in osmc_enc:half run forceload add 5 -1 7 0\n"
+                    "schedule function osmc_enc:ev/hf/save 1s replace\n"
                     "schedule function osmc_enc:ev/hf/bake 2s replace\n"));
-                add(ev + QStringLiteral("hf/bake.mcfunction"), QByteArray(
-                    "execute in osmc_enc:half run fill -6 -41 -3 6 -41 3 minecraft:polished_andesite\n"
-                    "execute in osmc_enc:half run fill -7 -35 -4 7 -35 4 minecraft:polished_andesite\n"
-                    "execute in osmc_enc:half run fill -6 -40 -3 6 -36 -3 minecraft:stone_bricks\n"
-                    "execute in osmc_enc:half run fill -6 -40 3 6 -36 3 minecraft:stone_bricks\n"
-                    "execute in osmc_enc:half run fill -6 -40 -3 -6 -36 3 minecraft:stone_bricks\n"
-                    "execute in osmc_enc:half run fill 6 -40 -3 6 -36 3 minecraft:stone_bricks\n"
-                    "# the long walls are windows: the city outside this floor never was\n"
-                    "execute in osmc_enc:half run fill -4 -40 -3 4 -36 -3 minecraft:glass\n"
-                    "execute in osmc_enc:half run fill -4 -40 3 4 -36 3 minecraft:glass\n"
-                    "# behind the doors that open onto nothing stands nobody's ground\n"
-                    "execute in osmc_enc:half run fill 7 -40 -3 7 -36 3 minecraft:barrier\n"
-                    "execute in osmc_enc:half run fill -7 -40 -3 -7 -36 3 minecraft:barrier\n"
-                    "execute in osmc_enc:half run setblock -6 -40 -1 minecraft:oak_door[facing=east,half=lower]\n"
-                    "execute in osmc_enc:half run setblock -6 -39 -1 minecraft:oak_door[facing=east,half=upper]\n"
-                    "execute in osmc_enc:half run setblock -6 -40 1 minecraft:oak_door[facing=east,half=lower]\n"
-                    "execute in osmc_enc:half run setblock -6 -39 1 minecraft:oak_door[facing=east,half=upper]\n"
-                    "execute in osmc_enc:half run setblock 6 -40 -2 minecraft:oak_door[facing=west,half=lower]\n"
-                    "execute in osmc_enc:half run setblock 6 -39 -2 minecraft:oak_door[facing=west,half=upper]\n"
-                    "execute in osmc_enc:half run setblock 6 -40 2 minecraft:oak_door[facing=west,half=lower]\n"
-                    "execute in osmc_enc:half run setblock 6 -39 2 minecraft:oak_door[facing=west,half=upper]\n"
-                    "# the lights of a floor nobody drew\n"
-                    "execute in osmc_enc:half run setblock -3 -35 0 minecraft:sea_lantern\n"
-                    "execute in osmc_enc:half run setblock 3 -35 0 minecraft:sea_lantern\n"));
-                // the floor receives each guest fifty-fifty: half the visits find a chest in the
-                // hall (nine of ten plain, one of ten from a mansion), half meet company - five to
-                // fifteen ordinary horrors, or the one thing that hears hearts. No creepers (the
-                // hall would not outlive them), no bosses; the morning wipes both halves away.
-                add(ev + QStringLiteral("hf/roll.mcfunction"), QByteArray(
-                    "# what did the floor prepare for this guest: a gift, or company\n"
+                struct DoorAt { int x, z; const char* facing; };
+                DoorAt kMazeDoor[4];                                      // filled from the plan
+                int kHfSignX[4], kHfSignZ[4];                             //  baked below, and the
+                int spotX[3], spotZ[3], giftX[4], giftZ[4];               //  void beyond its doors
+                const int kHfEntX = 0, kHfEntZ = -1;    // the middle of the drawing, from where
+                                                        //  the dawn wipe reaches every corridor
+                const DoorAt kCorrDoor[4] = { { 86, -2, "east" }, { 86, 2, "east" },
+                                              { 114, -2, "west" }, { 114, 2, "west" } };
+                {   // the drawing itself, baked exactly as the owner drew it: the ASCII plan below is the
+                    // floor of the corridors - '+' floor and ceiling, '#' glass standing onto the
+                    // void, 'D' a promised door, 'S' a lantern in the ceiling, 'M' a spot where
+                    // the floor's gifts and horrors wait, '*' a landing where a guest may arrive.
+                    // Cell (column,row) lands on block (column-50, row-25), so the drawing spans
+                    // -50..49 and -25..25; nothing here is generated or random - the very same
+                    // impossible floor rises in every world, the warden's corridor aside
+                    static const char* const kPlan[51] = {
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@####################################################@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@#+++S+++++S+++++S+++++S+++++S+++++S+++++S+++++S++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@D+++++++++++++M++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@#+++S+++++S+++++S+++++S+++++S+++++S+++++S+++++S++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@@@@@@@@@#########################################+++++S++++#############################@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++S+++++S+++++S+++++S+++++S+++++S++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++S++++#################++S+++++S++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#############################++++++++++#@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#+++S+++++S+++++S+*+++S+++++S+++++S++++#@@@@@@@@@@@@@@@#++S+++++S++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@#+++++*+++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#+++++++++##############################@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#+++S+++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++S+++++S++#@@@@@@@@@@@",
+                        "@@@@@@@@@@@@@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@#####################+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++++++++#@@@@@@@@@@@",
+                        "@#+++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@#############################+++++++++++#@@@@@@@@@@@",
+                        "@#+++++S+++++S+++++S+++++S+++++#@@@@@@@@@@@@@@@@#++++++S+++++S+++++S+++++S+++++S+++++S++#@@@@@@@@@@@",
+                        "@#+++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@#+++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@D++++++++++M++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@#+++++S+++++++++++++++++S+++++#@@@@@@@@@@@@@@@@#++++++S+++++S+++++S+++++S+++++S+++++S++#@@@@@@@@@@@",
+                        "@#+++++++++###########+++++++++#@@@@@@@@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@#########################################@@@@@@@@@@@",
+                        "@#+++++S+++#@@@@@@@@@#+++S+++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++S+++#@@@@@@@@@#+++S+++++#####################################@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++M+S+++#@@@@@@@@@#+++S+++++S+++++S+++++S++*++S+++++S+++++S+++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@#+++++++++++++++++++++++++++++++++++++++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++S+++#@@@@@@@@@#####################################+++S+++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++++++++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                        "@#####D#####@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++S+++++################################@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++#@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++#@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+++S+++++S+++++S+++M+S+++++S+++++S++++++D@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++#@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#++++++++++++++++++++++++++++++++++++++++#@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@##########################################@",
+                        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+                    };
+                    const int kPX = -50, kPZ = -25;     // cell (0,0) stands at that block
+                    int nSpot = 0, nGift = 0, nDoor = 0;
+                    auto floorCell = [](char ch)
+                    {   return ch == '+' || ch == 'S' || ch == 'M' || ch == '*' || ch == 'D'; };
+                    QString bake = QStringLiteral(
+                        "# the floor of no plan: the owner's drawing baked block for block - floor\n"
+                        "# and ceiling stand only along the corridors, glass closes on the void,\n"
+                        "# and the warden's straight corridor runs east of it all\n");
+                    for (int r = 0; r < 51; ++r)
+                    {
+                        int c = 0;
+                        while (c < 100)
+                        {
+                            int c1 = c;
+                            if (kPlan[r][c] == '#')     // a wall run: glass across the walk height
+                            {
+                                while (c1 < 100 && kPlan[r][c1] == '#') ++c1;
+                                bake += QStringLiteral(
+                                    "execute in osmc_enc:half run fill %1 -40 %2 %3 -36 %2 minecraft:glass\n")
+                                    .arg(c + kPX).arg(r + kPZ).arg(c1 - 1 + kPX);
+                                c = c1;
+                                continue;
+                            }
+                            if (!floorCell(kPlan[r][c])) { ++c; continue; }
+                            while (c1 < 100 && floorCell(kPlan[r][c1])) ++c1;
+                            const int z = r + kPZ, x0 = c + kPX, x1 = c1 - 1 + kPX;
+                            bake += QStringLiteral(   // the corridor stands: its floor, its walk
+                                "execute in osmc_enc:half run fill %1 -41 %2 %3 -41 %2 minecraft:polished_andesite\n"
+                                "execute in osmc_enc:half run fill %1 -40 %2 %3 -36 %2 minecraft:air\n")
+                                .arg(x0).arg(z).arg(x1);
+                            int seg = c;                // the ceiling, cut where lanterns shine
+                            for (int cc = c; cc <= c1; ++cc)
+                            {
+                                const char sc = cc < c1 ? kPlan[r][cc] : '+';
+                                if (sc == 'S')
+                                {
+                                    if (cc > seg)
+                                        bake += QStringLiteral(
+                                            "execute in osmc_enc:half run fill %1 -35 %2 %3 -35 %2 minecraft:polished_andesite\n")
+                                            .arg(seg + kPX).arg(z).arg(cc - 1 + kPX);
+                                    bake += QStringLiteral(
+                                        "execute in osmc_enc:half run setblock %1 -35 %2 minecraft:sea_lantern\n")
+                                        .arg(cc + kPX).arg(z);
+                                    seg = cc + 1;
+                                }
+                                else if (sc == 'M' && nGift < 4)
+                                {   giftX[nGift] = cc + kPX; giftZ[nGift] = z; ++nGift; }
+                                else if (sc == '*' && nSpot < 3)
+                                {   spotX[nSpot] = cc + kPX; spotZ[nSpot] = z; ++nSpot; }
+                                else if (sc == 'D' && nDoor < 4)
+                                {   // the door faces the corridor it leads out of; the drawing
+                                    const int dx = cc + kPX;    //  shows which side that is
+                                    const char east = cc + 1 < 100 ? kPlan[r][cc + 1] : '@';
+                                    const char west = cc > 0 ? kPlan[r][cc - 1] : '@';
+                                    const char sout = r + 1 < 51 ? kPlan[r + 1][cc] : '@';
+                                    const char nort = r > 0 ? kPlan[r - 1][cc] : '@';
+                                    const char* f = "east";
+                                    kHfSignX[nDoor] = -1; kHfSignZ[nDoor] = 0;
+                                    if (floorCell(west) && !floorCell(east))
+                                    {   f = "west"; kHfSignX[nDoor] = 1; }
+                                    else if (floorCell(nort) && !floorCell(sout))
+                                    {   f = "north"; kHfSignX[nDoor] = 0; kHfSignZ[nDoor] = 1; }
+                                    else if (floorCell(sout) && !floorCell(nort))
+                                    {   f = "south"; kHfSignX[nDoor] = 0; kHfSignZ[nDoor] = -1; }
+                                    kMazeDoor[nDoor] = { dx, z, f };
+                                    ++nDoor;
+                                }
+                            }
+                            if (c1 > seg)
+                                bake += QStringLiteral(
+                                    "execute in osmc_enc:half run fill %1 -35 %2 %3 -35 %2 minecraft:polished_andesite\n")
+                                    .arg(seg + kPX).arg(z).arg(c1 - 1 + kPX);
+                            c = c1;
+                        }
+                    }
+                    // behind the doors that open onto nothing stands nobody's ground, and one step
+                    // of porch outside them: a guest walked out by a promised door stands on stone
+                    for (int d = 0; d < 4; ++d)
+                    {
+                        const int dx = kMazeDoor[d].x, dz = kMazeDoor[d].z;
+                        const int px = dx + kHfSignX[d], pz = dz + kHfSignZ[d];   // the outside cell
+                        const int x0 = kHfSignX[d] != 0 ? px : px - 1;            // three cells
+                        const int x1 = kHfSignX[d] != 0 ? px : px + 1;            //  wide
+                        const int z0 = kHfSignZ[d] != 0 ? pz : pz - 1;
+                        const int z1 = kHfSignZ[d] != 0 ? pz : pz + 1;
+                        bake += QStringLiteral(
+                            "execute in osmc_enc:half run fill %1 -40 %2 %3 -36 %4 minecraft:barrier\n"
+                            "execute in osmc_enc:half run fill %1 -41 %2 %3 -41 %4 minecraft:polished_andesite\n")
+                            .arg(x0).arg(z0).arg(x1).arg(z1);
+                    }
+                    bake += QStringLiteral(
+                        "# the warden's floor: the old hall stretched twofold both ways (a user rule),\n"
+                        "# end doors at both ends, and one very old thing walking between them\n"
+                        "execute in osmc_enc:half run fill 87 -41 -7 113 -41 7 minecraft:polished_andesite\n"
+                        "execute in osmc_enc:half run fill 86 -35 -8 114 -35 8 minecraft:polished_andesite\n"
+                        "execute in osmc_enc:half run fill 86 -40 -8 114 -36 -8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 86 -40 8 114 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 86 -40 -8 86 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 114 -40 -8 114 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 88 -40 -8 112 -36 -8 minecraft:glass\n"
+                        "execute in osmc_enc:half run fill 88 -40 8 112 -36 8 minecraft:glass\n"
+                        "execute in osmc_enc:half run fill 85 -40 -4 85 -36 4 minecraft:barrier\n"
+                        "execute in osmc_enc:half run fill 115 -40 -4 115 -36 4 minecraft:barrier\n"
+                        "execute in osmc_enc:half run setblock 92 -35 0 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:half run setblock 100 -35 0 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:half run setblock 108 -35 0 minecraft:sea_lantern\n");
+                    auto doors = [&bake](const DoorAt* ds, int n)
+                    {   for (int d = 0; d < n; ++d)
+                            bake += QStringLiteral(
+                                "execute in osmc_enc:half run fill %1 -40 %2 %1 -39 %2 minecraft:air\n"
+                                "execute in osmc_enc:half run setblock %1 -40 %2 minecraft:oak_door[facing=%3,half=lower]\n"
+                                "execute in osmc_enc:half run setblock %1 -39 %2 minecraft:oak_door[facing=%3,half=upper]\n")
+                                .arg(ds[d].x).arg(ds[d].z).arg(QLatin1String(ds[d].facing)); };
+                    // self-heal (a user catch: a corridor once stood with a glass wall missing):
+                    // the night company hides endermen, and an enderman carries blocks off; a cold
+                    // start also bakes across chunks that are not loaded yet. The bake counts the
+                    // wall glass and the ceiling lanterns it just painted and rises again in five
+                    // seconds while anything of the drawing is still gone (#hf_rt caps the tries)
+                    int nGlass = 0, nLamp = 0;
+                    for (int r = 0; r < 51; ++r)
+                        for (int c = 0; c < 100; ++c)
+                        {
+                            if (kPlan[r][c] == '#') ++nGlass;
+                            if (kPlan[r][c] == 'S') ++nLamp;
+                        }
+                    bake += QStringLiteral(
+                        "scoreboard players add #hf_rt osmc_enc 1\n"
+                        "execute store result score #hf_glass osmc_enc in osmc_enc:half run"
+                        " fill -50 -40 -25 49 -36 25 minecraft:glass replace minecraft:glass\n"
+                        "execute store result score #hf_lamp osmc_enc in osmc_enc:half run"
+                        " fill -50 -35 -25 49 -35 25 minecraft:sea_lantern replace minecraft:sea_lantern\n"
+                        "execute store result score #hf_hall osmc_enc in osmc_enc:half run"
+                        " fill 88 -40 -8 112 -36 8 minecraft:glass replace minecraft:glass\n"
+                        "scoreboard players set #hf_short osmc_enc 0\n"
+                        "execute if score #hf_glass osmc_enc matches ..%1 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_lamp osmc_enc matches ..%2 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_hall osmc_enc matches ..249 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_short osmc_enc matches 1 if score #hf_rt osmc_enc"
+                        " matches ..24 run schedule function osmc_enc:ev/hf/bake 5s append\n")
+                        .arg(5 * nGlass - 1).arg(nLamp - 1);
+                    doors(kMazeDoor, 4);
+                    doors(kCorrDoor, 4);
+                    add(ev + QStringLiteral("hf/bake.mcfunction"), bake.toUtf8());
+                    // the night repair: the load-time bake cannot catch theft that happens after
+                    // it, so the cycle itself checks the drawing each midnight hour and paints
+                    // the missing glass, lanterns and doors back - the corridors, the gifts and
+                    // everything a guest brought stay untouched (an enderman walk-through aside)
+                    QString mend = QStringLiteral(
+                        "# what an enderman carried off the mirrored floor comes back whole: the night\n"
+                        "# cycle rolls a die first, so the probes scan the void one cycle in thirty\n"
+                        "execute store result score #hf_mend osmc_enc run random value 1..30\n"
+                        "execute if score #hf_mend osmc_enc matches 2.. run return 0\n"
+                        "execute store result score #hf_glass osmc_enc in osmc_enc:half run"
+                        " fill -50 -40 -25 49 -36 25 minecraft:glass replace minecraft:glass\n"
+                        "execute store result score #hf_lamp osmc_enc in osmc_enc:half run"
+                        " fill -50 -35 -25 49 -35 25 minecraft:sea_lantern replace minecraft:sea_lantern\n"
+                        "execute store result score #hf_hall osmc_enc in osmc_enc:half run"
+                        " fill 88 -40 -8 112 -36 8 minecraft:glass replace minecraft:glass\n"
+                        "execute store result score #hf_hlamp osmc_enc in osmc_enc:half run"
+                        " fill 92 -35 -2 108 -35 2 minecraft:sea_lantern replace minecraft:sea_lantern\n"
+                        "scoreboard players set #hf_short osmc_enc 0\n"
+                        "execute if score #hf_glass osmc_enc matches ..%1 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_lamp osmc_enc matches ..%2 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_hall osmc_enc matches ..249 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n"
+                        "execute if score #hf_hlamp osmc_enc matches ..2 run"
+                        " scoreboard players set #hf_short osmc_enc 1\n")
+                        .arg(5 * nGlass - 1).arg(nLamp - 1);
+                    auto shortIfDoor = [&mend](const DoorAt* ds, int n)
+                    {   for (int d = 0; d < n; ++d)
+                            mend += QStringLiteral(
+                                "execute in osmc_enc:half unless block %1 -40 %2 minecraft:oak_door run"
+                                " scoreboard players set #hf_short osmc_enc 1\n")
+                                .arg(ds[d].x).arg(ds[d].z); };
+                    shortIfDoor(kMazeDoor, 4);
+                    shortIfDoor(kCorrDoor, 4);
+                    mend += "execute if score #hf_short osmc_enc matches 0 run return 0\n";
+                    // the repair: walls of glass, eaten floors and ceilings (replace-air, so what a
+                    // guest brought or built stands on), the warden's hall whole again, the porches
+                    // fenced back, and the lanterns and promised doors come last - the corridors,
+                    // the gifts and the guests below are never cleared away
+                    for (int r = 0; r < 51; ++r)
+                    {
+                        int c = 0;
+                        while (c < 100)
+                        {
+                            if (kPlan[r][c] == '#')
+                            {
+                                int c1 = c;
+                                while (c1 < 100 && kPlan[r][c1] == '#')
+                                    ++c1;
+                                mend += QStringLiteral(
+                                    "execute in osmc_enc:half run fill %1 -40 %2 %3 -36 %2 minecraft:glass\n")
+                                    .arg(c + kPX).arg(r + kPZ).arg(c1 - 1 + kPX);
+                                c = c1;
+                                continue;
+                            }
+                            if (!floorCell(kPlan[r][c])) { ++c; continue; }
+                            int c1 = c;
+                            while (c1 < 100 && floorCell(kPlan[r][c1]))
+                                ++c1;
+                            mend += QStringLiteral(
+                                "execute in osmc_enc:half run fill %1 -41 %2 %3 -41 %2"
+                                " minecraft:polished_andesite replace minecraft:air\n"
+                                "execute in osmc_enc:half run fill %1 -35 %2 %3 -35 %2"
+                                " minecraft:polished_andesite replace minecraft:air\n")
+                                .arg(c + kPX).arg(r + kPZ).arg(c1 - 1 + kPX);
+                            c = c1;
+                        }
+                    }
+                    for (int r = 0; r < 51; ++r)
+                        for (int c = 0; c < 100; ++c)
+                            if (kPlan[r][c] == 'S')
+                                mend += QStringLiteral(
+                                    "execute in osmc_enc:half run setblock %1 -35 %2 minecraft:sea_lantern\n")
+                                    .arg(c + kPX).arg(r + kPZ);
+                    mend += QStringLiteral(
+                        "execute in osmc_enc:half run fill 87 -41 -7 113 -41 7 minecraft:polished_andesite replace minecraft:air\n"
+                        "execute in osmc_enc:half run fill 86 -35 -8 114 -35 8 minecraft:polished_andesite replace minecraft:air\n"
+                        "execute in osmc_enc:half run fill 86 -40 -8 114 -36 -8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 86 -40 8 114 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 86 -40 -8 86 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 114 -40 -8 114 -36 8 minecraft:stone_bricks\n"
+                        "execute in osmc_enc:half run fill 88 -40 -8 112 -36 -8 minecraft:glass\n"
+                        "execute in osmc_enc:half run fill 88 -40 8 112 -36 8 minecraft:glass\n"
+                        "execute in osmc_enc:half run setblock 92 -35 0 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:half run setblock 100 -35 0 minecraft:sea_lantern\n"
+                        "execute in osmc_enc:half run setblock 108 -35 0 minecraft:sea_lantern\n");
+                    for (int d = 0; d < 4; ++d)
+                    {   // the porches outside the promised doors (replace-air: a guest may stand there)
+                        const int dx = kMazeDoor[d].x, dz = kMazeDoor[d].z;
+                        const int px = dx + kHfSignX[d], pz = dz + kHfSignZ[d];
+                        const int x0 = kHfSignX[d] != 0 ? px : px - 1;
+                        const int x1 = kHfSignX[d] != 0 ? px : px + 1;
+                        const int z0 = kHfSignZ[d] != 0 ? pz : pz - 1;
+                        const int z1 = kHfSignZ[d] != 0 ? pz : pz + 1;
+                        mend += QStringLiteral(
+                            "execute in osmc_enc:half run fill %1 -40 %2 %3 -36 %4 minecraft:barrier replace minecraft:air\n"
+                            "execute in osmc_enc:half run fill %1 -41 %2 %3 -41 %4 minecraft:polished_andesite replace minecraft:air\n")
+                            .arg(x0).arg(z0).arg(x1).arg(z1);
+                    }
+                    auto mendDoors = [&mend](const DoorAt* ds, int n)
+                    {   for (int d = 0; d < n; ++d)
+                            mend += QStringLiteral(
+                                "execute in osmc_enc:half unless block %1 -40 %2 minecraft:oak_door run"
+                                " setblock %1 -40 %2 minecraft:oak_door[facing=%3,half=lower]\n"
+                                "execute in osmc_enc:half unless block %1 -39 %2 minecraft:oak_door run"
+                                " setblock %1 -39 %2 minecraft:oak_door[facing=%3,half=upper]\n")
+                                .arg(ds[d].x).arg(ds[d].z).arg(QLatin1String(ds[d].facing)); };
+                    mendDoors(kMazeDoor, 4);
+                    mendDoors(kCorrDoor, 4);
+                    add(ev + QStringLiteral("hf/mend.mcfunction"), mend.toUtf8());
+                }
+                // the floor receives each guest fifty-fifty: half the visits leave one to three
+                // chests at the drawing's four M places (nine of ten all plain, one of ten brings
+                // the dear mansion chest with one or two plain ones beside it), half meet company
+                // - five to fifteen ordinary horrors shared over all four places at once, or the
+                // one thing that hears hearts. No creepers (the hall would not outlive them), no
+                // bosses; the morning wipes both halves away.
+                add(ev + QStringLiteral("hf/plan.mcfunction"), QByteArray(
+                    "# what did the floor prepare for this guest: a gift, company - or the warden\n"
                     "execute store result score #hf_kind osmc_enc run random value 1..2\n"
-                    "execute if score #hf_kind osmc_enc matches 1 in osmc_enc:half"
-                        " run function osmc_enc:ev/hf/prize\n"
-                    "execute if score #hf_kind osmc_enc matches 2 in osmc_enc:half"
-                        " run function osmc_enc:ev/hf/punish\n"));
+                    "execute if score #hf_kind osmc_enc matches 2 store result score #hf_mob osmc_enc run random value 1..10\n"
+                    "execute if score #hf_kind osmc_enc matches 2 if score #hf_mob osmc_enc matches 1"
+                    " run scoreboard players set #hf_kind osmc_enc 3\n"));
                 add(ev + QStringLiteral("hf/prize.mcfunction"), QByteArray(
-                    "# a chest grows in the empty hall; the expensive one is the rare one\n"
-                    "setblock 0 -40 -2 minecraft:chest[facing=south]\n"
+                    "# the dear gift stands at one of the four M places, plain ones beside it\n"
                     "execute store result score #hf_loot osmc_enc run random value 1..10\n"
-                    "execute if score #hf_loot osmc_enc matches 1 run loot replace block 0 -40 -2"
-                        " contents loot minecraft:chests/woodland_mansion\n"
-                    "execute if score #hf_loot osmc_enc matches 2.. run loot replace block 0 -40 -2"
-                        " contents loot minecraft:chests/simple_dungeon\n"
-                    "execute if score #hf_loot osmc_enc matches 1 run playsound minecraft:block.chest.open"
-                        " master @a[tag=osmc_half] 0.5 -39 -1.5 1.0 0.7\n"
-                    "execute if score #hf_loot osmc_enc matches 2.. run playsound minecraft:block.chest.open"
-                        " master @a[tag=osmc_half] 0.5 -39 -1.5 1.0 1.3\n"
+                    "execute store result score #hf_p1 osmc_enc run random value 1..4\n"
+                    "execute store result score #hf_p2 osmc_enc run random value 1..3\n"
+                    "execute if score #hf_p1 osmc_enc <= #hf_p2 osmc_enc run scoreboard players add #hf_p2 osmc_enc 1\n"
+                    "execute store result score #hf_nch osmc_enc run random value 1..3\n"
+                    "execute if score #hf_loot osmc_enc matches 1 store result score #hf_nch osmc_enc run random value 1..2\n"
+                    "execute if score #hf_p1 osmc_enc > #hf_p2 osmc_enc run function osmc_enc:ev/hf/swap\n"
+                    "execute store result score #hf_p3 osmc_enc run random value 1..2\n"
+                    "execute if score #hf_p1 osmc_enc <= #hf_p3 osmc_enc run scoreboard players add #hf_p3 osmc_enc 1\n"
+                    "execute if score #hf_p2 osmc_enc <= #hf_p3 osmc_enc run scoreboard players add #hf_p3 osmc_enc 1\n"
+                    "scoreboard players set #hf_rich osmc_enc 0\n"
+                    "execute if score #hf_loot osmc_enc matches 1 run scoreboard players set #hf_rich osmc_enc 1\n"
+                    "scoreboard players operation #hf_at osmc_enc = #hf_p1 osmc_enc\n"
+                    "function osmc_enc:ev/hf/chest\n"
+                    "execute if score #hf_loot osmc_enc matches 1 if score #hf_nch osmc_enc matches 1.."
+                    " run function osmc_enc:ev/hf/chest2\n"
+                    "execute if score #hf_loot osmc_enc matches 2.. if score #hf_nch osmc_enc matches 2.."
+                    " run function osmc_enc:ev/hf/chest2\n"
+                    "execute if score #hf_loot osmc_enc matches 1 if score #hf_nch osmc_enc matches 2.."
+                    " run function osmc_enc:ev/hf/chest3\n"
+                    "execute if score #hf_loot osmc_enc matches 2.. if score #hf_nch osmc_enc matches 3"
+                    " run function osmc_enc:ev/hf/chest3\n"
                     "title @a[tag=osmc_half] actionbar"
-                    " {\"text\":\"a chest stood in the hall where a moment ago there was none\","
+                    " {\"text\":\"a chest stood in one of the corridors where a moment ago there was none\","
                     "\"color\":\"gold\",\"italic\":true}\n"));
-                add(ev + QStringLiteral("hf/punish.mcfunction"), QByteArray(
-                    "# or the hall is not empty: a crowd of ordinary horrors, or one very old one\n"
-                    "execute store result score #hf_mob osmc_enc run random value 1..10\n"
-                    "execute if score #hf_mob osmc_enc matches 1 run summon minecraft:warden 2.5 -40 0.5\n"
-                    "execute if score #hf_mob osmc_enc matches 1 run playsound minecraft:entity.warden.agitated"
-                        " master @a[tag=osmc_half] 2.5 -40 0.5 1.0 1.0\n"
-                    "execute if score #hf_mob osmc_enc matches 1 run title @a[tag=osmc_half] actionbar"
+                add(ev + QStringLiteral("hf/swap.mcfunction"), QByteArray(
+                    "# keep the two first gift places ordered so the third can join them unseen\n"
+                    "scoreboard players operation #hf_tmp osmc_enc = #hf_p1 osmc_enc\n"
+                    "scoreboard players operation #hf_p1 osmc_enc = #hf_p2 osmc_enc\n"
+                    "scoreboard players operation #hf_p2 osmc_enc = #hf_tmp osmc_enc\n"));
+                add(ev + QStringLiteral("hf/chest2.mcfunction"), QByteArray(
+                    "# the plain company chests go where the second and third places were led\n"
+                    "scoreboard players set #hf_rich osmc_enc 0\n"
+                    "scoreboard players operation #hf_at osmc_enc = #hf_p2 osmc_enc\n"
+                    "function osmc_enc:ev/hf/chest\n"));
+                add(ev + QStringLiteral("hf/chest3.mcfunction"), QByteArray(
+                    "scoreboard players set #hf_rich osmc_enc 0\n"
+                    "scoreboard players operation #hf_at osmc_enc = #hf_p3 osmc_enc\n"
+                    "function osmc_enc:ev/hf/chest\n"));
+                QString chest = QStringLiteral(
+                    "# a chest at the M place #hf_at names (1..4); #hf_rich names its price\n");
+                for (int i = 0; i < 4; ++i)
+                {   const int gx = giftX[i], gz = giftZ[i];
+                    chest += QStringLiteral("execute if score #hf_at osmc_enc matches %1 run setblock %2 -40 %3"
+                                            " minecraft:chest[facing=south]\n").arg(i + 1).arg(gx).arg(gz);
+                    chest += QStringLiteral("execute if score #hf_at osmc_enc matches %1 if score"
+                        " #hf_rich osmc_enc matches 1 run loot replace block %2 -40 %3 contents loot"
+                        " minecraft:chests/woodland_mansion\n").arg(i + 1).arg(gx).arg(gz);
+                    chest += QStringLiteral("execute if score #hf_at osmc_enc matches %1 if score"
+                        " #hf_rich osmc_enc matches 0 run loot replace block %2 -40 %3 contents loot"
+                        " minecraft:chests/simple_dungeon\n").arg(i + 1).arg(gx).arg(gz);
+                    chest += QStringLiteral("execute if score #hf_at osmc_enc matches %1 if score"
+                        " #hf_rich osmc_enc matches 1 run playsound minecraft:block.chest.open"
+                        " master @a[tag=osmc_half] %2 -39 %3 1.0 0.7\n")
+                        .arg(i + 1).arg(double(gx + 0.5), 0, 'f', 1).arg(double(gz + 0.5), 0, 'f', 1);
+                    chest += QStringLiteral("execute if score #hf_at osmc_enc matches %1 if score"
+                        " #hf_rich osmc_enc matches 0 run playsound minecraft:block.chest.open"
+                        " master @a[tag=osmc_half] %2 -39 %3 1.0 1.3\n")
+                        .arg(i + 1).arg(double(gx + 0.5), 0, 'f', 1).arg(double(gz + 0.5), 0, 'f', 1);
+                }
+                add(ev + QStringLiteral("hf/chest.mcfunction"), chest.toUtf8());
+                add(ev + QStringLiteral("hf/spot.mcfunction"), QByteArray(
+                    "# one of the drawing's starred landings takes the guest\n"
+                    "execute store result score #hf_spot osmc_enc run random value 1..3\n"));
+                add(ev + QStringLiteral("hf/arrive.mcfunction"), QByteArray(
+                    "# the landing receives the guest with its own light and echo\n"
+                    "execute as @a[tag=osmc_half] at @s run particle minecraft:portal ~ ~ ~1 1.5 1 1.5 0.05 80\n"
+                    "execute as @a[tag=osmc_half] at @s run playsound minecraft:block.beacon.deactivate"
+                    " master @s ~ ~ ~ 0.4 0.5\n"
+                    "title @a[tag=osmc_half] actionbar"
+                    " {\"text\":\"the landing is here, the city outside it is not\","
+                    "\"color\":\"gray\",\"italic\":true}\n"));
+                add(ev + QStringLiteral("hf/punish.mcfunction"), (QStringLiteral(
+                    "# or the corridors are not empty: a crowd of ordinary horrors, no creepers, no bosses\n"
+                    "function osmc_enc:ev/hf/count\n"
+                    "execute in osmc_enc:half run playsound minecraft:entity.enderman.scream"
+                    " master @a[tag=osmc_half] %1 -40 %2 1.5 0.5\n"
+                    "execute in osmc_enc:half run title @a[tag=osmc_half] actionbar"
+                    " {\"text\":\"the corridors are not empty any more\","
+                    "\"color\":\"dark_red\",\"italic\":true}\n")
+                    .arg(double(kHfEntX + 0.5), 0, 'f', 1).arg(double(kHfEntZ + 0.5), 0, 'f', 1)).toUtf8());
+                add(ev + QStringLiteral("hf/warden.mcfunction"), QByteArray(
+                    "# the one thing that hears hearts keeps the long corridor east of the maze\n"
+                    "execute in osmc_enc:half run summon minecraft:warden 102.5 -40 0.5\n"
+                    "execute in osmc_enc:half run playsound minecraft:entity.warden.agitated"
+                    " master @a[tag=osmc_half] 102.5 -40 0.5 1.0 1.0\n"
+                    "execute in osmc_enc:half run title @a[tag=osmc_half] actionbar"
                     " {\"text\":\"something under the floor stopped digging and started listening\","
-                    "\"color\":\"dark_purple\",\"italic\":true}\n"
-                    "execute if score #hf_mob osmc_enc matches 2.. run function osmc_enc:ev/hf/count\n"
-                    "execute if score #hf_mob osmc_enc matches 2.. run playsound"
-                        " minecraft:entity.enderman.scream master @a[tag=osmc_half] 3.5 -40 2.5 1.5 0.5\n"
-                    "execute if score #hf_mob osmc_enc matches 2.. run title @a[tag=osmc_half] actionbar"
-                    " {\"text\":\"the hall is not empty any more\","
-                    "\"color\":\"dark_red\",\"italic\":true}\n"));
+                    "\"color\":\"dark_purple\",\"italic\":true}\n"));
                 add(ev + QStringLiteral("hf/count.mcfunction"), QByteArray(
-                    "# five to fifteen of them, as the floor counts\n"
+                    "# the crowd comes in parts, round-robin over the drawing's four M places\n"
                     "execute store result score #hf_n osmc_enc run random value 5..15\n"
+                    "scoreboard players set #hf_j osmc_enc 0\n"
                     "function osmc_enc:ev/hf/spawn1\n"));
                 add(ev + QStringLiteral("hf/spawn1.mcfunction"), QByteArray(
-                    "# one guest at a time, of a kind the floor picks; no creepers, no bosses,\n"
-                    "# and the warm places are allowed to lend their horrors too\n"
+                    "# one at a time, of a kind the floor picks; no creepers, no bosses,\n"
+                    "# and the four M places take them turn by turn, so none stands empty\n"
                     "execute if score #hf_n osmc_enc matches ..0 run return 0\n"
                     "scoreboard players remove #hf_n osmc_enc 1\n"
-                    "execute store result score #hf_m osmc_enc run random value 1..18\n"
-                    "execute if score #hf_m osmc_enc matches 1 run summon minecraft:zombie 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 2 run summon minecraft:husk 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 3 run summon minecraft:drowned 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 4 run summon minecraft:skeleton 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 5 run summon minecraft:stray 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 6 run summon minecraft:bogged 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 7 run summon minecraft:spider 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 8 run summon minecraft:cave_spider 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 9 run summon minecraft:enderman 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 10 run summon minecraft:slime 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 11 run summon minecraft:silverfish 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 12 run summon minecraft:witch 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 13 run summon minecraft:blaze 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 14 run summon minecraft:wither_skeleton 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 15 run summon minecraft:magma_cube 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 16 run summon minecraft:piglin 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 17 run summon minecraft:piglin_brute 3.5 -40 2.5\n"
-                    "execute if score #hf_m osmc_enc matches 18 run summon minecraft:breeze 3.5 -40 2.5\n"
+                    "scoreboard players add #hf_j osmc_enc 1\n"
+                    "scoreboard players operation #hf_at osmc_enc = #hf_j osmc_enc\n"
+                    "scoreboard players operation #hf_at osmc_enc %= #hf_four osmc_enc\n"
+                    "execute if score #hf_at osmc_enc matches 0 run function osmc_enc:ev/hf/mobs1\n"
+                    "execute if score #hf_at osmc_enc matches 1 run function osmc_enc:ev/hf/mobs2\n"
+                    "execute if score #hf_at osmc_enc matches 2 run function osmc_enc:ev/hf/mobs3\n"
+                    "execute if score #hf_at osmc_enc matches 3 run function osmc_enc:ev/hf/mobs4\n"
                     "execute if score #hf_n osmc_enc matches 1.. run function osmc_enc:ev/hf/spawn1\n"));
-                add(ev + QStringLiteral("hf/wipe.mcfunction"), QByteArray(
-                    "# morning: the floor forgets its gift and its company alike. The kill is pinned\n"
+                static const char* const kMob[18] = {
+                    "zombie", "husk", "drowned", "skeleton", "stray", "bogged", "spider",
+                    "cave_spider", "enderman", "slime", "silverfish", "witch", "blaze",
+                    "wither_skeleton", "magma_cube", "piglin", "piglin_brute", "breeze" };
+                for (int i = 0; i < 4; ++i)
+                {   QString mobs = QStringLiteral(
+                        "# the horrors of one M place, of a kind the floor picks there and then\n"
+                        "execute store result score #hf_m osmc_enc run random value 1..18\n");
+                    for (int m = 0; m < 18; ++m)
+                        mobs += QStringLiteral("execute if score #hf_m osmc_enc matches %1 run summon"
+                            " minecraft:%2 %3 -40 %4\n").arg(m + 1).arg(QLatin1String(kMob[m]))
+                            .arg(double(giftX[i] + 0.5), 0, 'f', 1)
+                            .arg(double(giftZ[i] + 0.5), 0, 'f', 1);
+                    add(ev + QStringLiteral("hf/mobs%1.mcfunction").arg(i + 1), mobs.toUtf8());
+                }
+                QString wipe = QStringLiteral(
+                    "# morning: the floor forgets its gifts and its company alike. The kill is pinned\n"
                     "# to the hall on purpose: an unpositioned @e sees every dimension, and this\n"
                     "# line was quietly killing every creature of the city each day (a user catch)\n"
-                    "kill @e[type=!minecraft:player,distance=..96]\n"
-                    "setblock 0 -40 -2 minecraft:air\n"));
+                    "kill @e[type=!minecraft:player,distance=..96]\n");
+                for (int i = 0; i < 4; ++i)
+                    wipe += QStringLiteral("setblock %1 -40 %2 minecraft:air\n").arg(giftX[i]).arg(giftZ[i]);
+                add(ev + QStringLiteral("hf/wipe.mcfunction"), wipe.toUtf8());
                 load += QStringLiteral("scoreboard objectives add osmc_enc_p dummy\n"
                                        "scoreboard objectives add osmc_enc_g dummy\n"
+                                       "scoreboard players set #hf_t osmc_enc_t 0\n"
+                                       "scoreboard players set #hf_rt osmc_enc 0\n"
+                                       "scoreboard players set #hf_four osmc_enc 4\n"
                                        "schedule function osmc_enc:ev/hf/build 6s replace\n");
-                static const char* const kHFDoor[4][3] = {
-                    { "-6", "-40", "-1" }, { "-6", "-40", "1" }, { "6", "-40", "-2" }, { "6", "-40", "2" } };
                 static const char* const kFacing[4] = { "north", "east", "south", "west" };
                 static const int kFaceX[4] = { 0, 1, 0, -1 }, kFaceZ[4] = { -1, 0, 1, 0 };
                 // the storm of the top tier: at dread 95+ every night cell sets doors at EVERY tall
@@ -2230,21 +2721,44 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         .arg(j).arg(p.x).arg(p.y).arg(p.z).arg(up.y)
                         .arg(QLatin1String(kFacing[p.dir & 3]))
                         .arg(double(p.x + 0.5), 0, 'f', 1).arg(double(p.z + 0.5), 0, 'f', 1).toUtf8());
-                    add(pth + QStringLiteral("enter.mcfunction"), QStringLiteral(
+                    QString enter = QStringLiteral(
                         "# the stairwell trades its guest for the floor of no plan\n"
                         "tag @a[distance=..2.5] add osmc_half\n"
                         "scoreboard players set @a[distance=..2.5] osmc_enc_p %1\n"
                         "execute as @a[distance=..2.5] run function osmc_enc:ev/hf/gate\n"
-                        "execute in osmc_enc:half run tp @a[tag=osmc_half] 0.5 -40 0.5\n"
-                        "execute in osmc_enc:half positioned 0.5 -40 0.5 run particle minecraft:portal"
-                        " 0.5 -39 0.5 1.5 1 1.5 0.05 80\n"
-                        "execute in osmc_enc:half positioned 0.5 -40 0.5 run playsound minecraft:block.beacon.deactivate"
+                        "# the floor decides what it prepared before the guest moves: the drawing,\n"
+                        "# or the warden's straight corridor far to the east (a user rule)\n"
+                        "function osmc_enc:ev/hf/plan\n"
+                        "function osmc_enc:ev/hf/spot\n").arg(j);
+                    for (int s = 0; s < 3; ++s)
+                        enter += QStringLiteral(
+                            "execute unless score #hf_kind osmc_enc matches 3 if score #hf_spot"
+                            " osmc_enc matches %1 in osmc_enc:half run tp @a[tag=osmc_half]"
+                            " %2 -40 %3\n").arg(s + 1)
+                            .arg(double(spotX[s] + 0.5), 0, 'f', 1)
+                            .arg(double(spotZ[s] + 0.5), 0, 'f', 1);
+                    enter += QStringLiteral(
+                        "execute if score #hf_kind osmc_enc matches 3 in osmc_enc:half"
+                        " run tp @a[tag=osmc_half] 100.5 -40 0.5\n"
+                        "execute unless score #hf_kind osmc_enc matches 3"
+                        " run function osmc_enc:ev/hf/arrive\n"
+                        "execute if score #hf_kind osmc_enc matches 3 in osmc_enc:half"
+                        " positioned 100.5 -40 0.5 run particle minecraft:portal 100.5 -39 0.5"
+                        " 1.5 1 1.5 0.05 80\n"
+                        "execute if score #hf_kind osmc_enc matches 3 in osmc_enc:half"
+                        " positioned 100.5 -40 0.5 run playsound minecraft:block.beacon.deactivate"
                         " master @a[tag=osmc_half] ~ ~ ~ 0.4 0.5\n"
-                        "execute in osmc_enc:half positioned 0.5 -40 0.5 run title @a[tag=osmc_half] actionbar"
-                        " {\"text\":\"the landing is here, the city outside it is not\","
+                        "execute if score #hf_kind osmc_enc matches 3 in osmc_enc:half"
+                        " positioned 100.5 -40 0.5 run title @a[tag=osmc_half] actionbar"
+                        " {\"text\":\"a corridor runs both ways from here, and it has no doors on the sides\","
                         "\"color\":\"gray\",\"italic\":true}\n"
-                        "function osmc_enc:ev/hf/roll\n")
-                        .arg(j).toUtf8());
+                        "execute if score #hf_kind osmc_enc matches 1 in osmc_enc:half"
+                        " run function osmc_enc:ev/hf/prize\n"
+                        "execute if score #hf_kind osmc_enc matches 2 in osmc_enc:half"
+                        " run function osmc_enc:ev/hf/punish\n"
+                        "execute if score #hf_kind osmc_enc matches 3 in osmc_enc:half"
+                        " run function osmc_enc:ev/hf/warden\n");
+                    add(pth + QStringLiteral("enter.mcfunction"), enter.toUtf8());
                     add(pth + QStringLiteral("back.mcfunction"), QStringLiteral(
                         "# through the one door the floor promised this guest - back on their flight\n"
                         "execute in minecraft:overworld run tp @a[scores={osmc_enc_p=%1},tag=osmc_half] %2 %3 %4\n"
@@ -2255,11 +2769,18 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         " in minecraft:overworld run title @a[x=%2,y=%3,z=%4,distance=..8] actionbar"
                         " {\"text\":\"the stairwell took its guest back; the wall is a wall again\","
                         "\"color\":\"gray\",\"italic\":true}\n"
+                        // the stairwell keeps no door of the night standing on the step where its
+                        // guest lands: an open handle there was the way straight back in (a user rule)
+                        "execute in minecraft:overworld if block %6 %3 %7 minecraft:oak_door"
+                        " run setblock %6 %3 %7 minecraft:air\n"
+                        "execute in minecraft:overworld if block %6 %5 %7 minecraft:oak_door"
+                        " run setblock %6 %5 %7 minecraft:air\n"
+                        "scoreboard players set #hf_%1 osmc_enc 0\n"
                         "tag @a[scores={osmc_enc_p=%1},tag=osmc_half] remove osmc_half\n"
                         "scoreboard players reset @a[scores={osmc_enc_p=%1}] osmc_enc_g\n"
                         "scoreboard players reset @a[scores={osmc_enc_p=%1}] osmc_enc_p\n")
                         .arg(j).arg(double(stx + 0.5), 0, 'f', 1).arg(p.y)
-                        .arg(double(stz + 0.5), 0, 'f', 1).toUtf8());
+                        .arg(double(stz + 0.5), 0, 'f', 1).arg(up.y).arg(p.x).arg(p.z).toUtf8());
                     add(pth + QStringLiteral("hush.mcfunction"), QStringLiteral(
                         "# morning: the plan is repaired, the wall remembers its own blocks\n"
                         "setblock %2 %3 %4 %5\n"
@@ -2268,16 +2789,15 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                         .arg(j).arg(p.x).arg(p.y).arg(p.z).arg(blockName(low.id))
                         .arg(up.y).arg(blockName(up.id)).toUtf8());
                     cycle += QStringLiteral(
-                        "execute if score #hf_%1 osmc_enc matches 1 in minecraft:overworld positioned %2 %3 %4"
-                        " if block %2 %3 %4 minecraft:oak_door[half=lower,open=true]"
-                        " if entity @a[distance=..2.5] run function %5\n"
                         "execute if score #hf_%1 osmc_enc matches 1 if score #day osmc_enc_t"
-                        " matches 0..11999 run function %6\n"
+                        " matches 0..11999 run function %2\n"
                         "execute in osmc_enc:half if entity @a[scores={osmc_enc_p=%1}]"
-                        " if score #day osmc_enc_t matches 0..11999 run function %7\n")
-                        .arg(j).arg(p.x).arg(p.y).arg(p.z)
-                        .arg(fnp + QStringLiteral("enter")).arg(fnp + QStringLiteral("hush"))
-                        .arg(fnp + QStringLiteral("back")).toUtf8();
+                        " if score #day osmc_enc_t matches 0..11999 run function %3\n"
+                        // a guest who died below the floor wakes far outside it: the same
+                        //  morning walks them home from wherever the world dropped them
+                        "execute in minecraft:overworld if entity @a[scores={osmc_enc_p=%1},tag=osmc_half]"
+                        " if score #day osmc_enc_t matches 0..11999 run function %3\n")
+                        .arg(j).arg(fnp + QStringLiteral("hush")).arg(fnp + QStringLiteral("back")).toUtf8();
                     storm += QStringLiteral(
                         "scoreboard players set #hf_%1 osmc_enc 1\n"
                         "setblock %2 %3 %4 minecraft:oak_door[facing=%5,half=lower,open=false]\n"
@@ -2288,22 +2808,30 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 // the morning wipe of the floor once per cycle (it used to ride the per-stairwell
                 // block - eight identical lines); positioned pins its kill to the hall, never the city
                 cycle += QStringLiteral(
-                    "execute in osmc_enc:half positioned 0 -40 0 if score #day osmc_enc_t"
-                    " matches 0..11999 run function osmc_enc:ev/hf/wipe\n");
+                    "execute in osmc_enc:half positioned %1 -40 %2 if score #day osmc_enc_t"
+                    " matches 0..11999 run function osmc_enc:ev/hf/wipe\n"
+                    "execute in osmc_enc:half positioned 100 -40 0 if score #day osmc_enc_t"
+                    " matches 0..11999 run function osmc_enc:ev/hf/wipe\n")
+                    .arg(kHfEntX).arg(kHfEntZ);
                 add(ev + QStringLiteral("hf/storm.mcfunction"), storm.toUtf8());
                 cycle += QStringLiteral(
                     "execute if score #lv osmc_enc_t matches 4 if score #day osmc_enc_t matches 13000..23999"
                     " if score #floor_half osmc_enc matches 1 run function osmc_enc:ev/hf/storm\n");
+                // the drawing mends what the night crowd carries off (an enderman thief,
+                // a user catch) - every cycle of the midnight hours, cheap while nothing is gone
+                cycle += QStringLiteral(
+                    "execute if score #day osmc_enc_t matches 13000..23999 if score #floor_half osmc_enc"
+                    " matches 1 run function osmc_enc:ev/hf/mend\n");
                 // the way out of the mirrored floor is the ONE door the floor promised each guest
-                // on the trade (osmc_enc_g); the other three open onto nobody's ground and keep
-                // the guest a little longer in the hall of windows into the void
+                // on the trade (osmc_enc_g); the other doors open onto nobody's ground. The trade
+                // and the return beat every half-second in the tick, not on the slow cycle - the
+                // guest stands at a door handle a moment, not a while (a user word)
                 add(ev + QStringLiteral("hf/gate.mcfunction"), QByteArray(
                     "# the floor promises this guest one of its four doors; only it lets back\n"
                     "execute store result score @s osmc_enc_g run random value 1..4\n"));
-                QString exits = QStringLiteral(
-                    "# the promised door steps the guest standing at it back; the other three keep\n"
-                    "execute as @a[distance=..2.5,scores={osmc_enc_p=0..}] run function osmc_enc:ev/hf/guestback\n");
-                add(ev + QStringLiteral("hf/exit.mcfunction"), exits.toUtf8());
+                add(ev + QStringLiteral("hf/exit.mcfunction"), QByteArray(
+                    "# the promised door steps the guest standing at it back; the others keep them\n"
+                    "execute as @a[distance=..2.5,scores={osmc_enc_p=0..}] run function osmc_enc:ev/hf/guestback\n"));
                 QString guestBack = QStringLiteral(
                     "# whose visit is this: back to the flight that traded for it\n");
                 for (int j = 0; j < halfs.size(); ++j)
@@ -2311,14 +2839,46 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                                                " run function %2\n")
                                      .arg(j).arg(fp + QStringLiteral("hf/%1/back").arg(j));
                 add(ev + QStringLiteral("hf/guestback.mcfunction"), guestBack.toUtf8());
+                add(ev + QStringLiteral("hf/save.mcfunction"), QByteArray(
+                    "# the world is loading this floor back: a guest who was here when it slept\n"
+                    "# walks to their stairwell before the bake re-cuts the corridors (2.1: nobody\n"
+                    "# stands where a corridor will be, and nobody falls where one has just been)\n"
+                    "scoreboard players set @a[tag=osmc_half] osmc_enc_g 0\n"
+                    "execute as @a[scores={osmc_enc_p=0..}] run function osmc_enc:ev/hf/guestback\n"));
+                // the eight doors of the two floors: four in the outer wall of the maze, four at
+                // the ends of the warden's corridor; a guest stands in one of the floors anyway
+                QString leave = QStringLiteral("# a guest at an open promised door walks back home\n");
                 for (int d = 0; d < 4; ++d)
-                    cycle += QStringLiteral(
-                        "execute in osmc_enc:half positioned %1 %2 %3"
-                        " if block %1 %2 %3 minecraft:oak_door[half=lower,open=true]"
-                        " if entity @a[distance=..2.5,scores={osmc_enc_g=%4}]"
-                        " run function osmc_enc:ev/hf/exit\n")
-                        .arg(QLatin1String(kHFDoor[d][0])).arg(QLatin1String(kHFDoor[d][1]))
-                        .arg(QLatin1String(kHFDoor[d][2])).arg(d + 1);
+                {
+                    const DoorAt& dm = kMazeDoor[d];
+                    const DoorAt& dc = kCorrDoor[d];
+                    leave += QStringLiteral(
+                        "execute positioned %1 -40 %2 if block %1 -40 %2 minecraft:oak_door[half=lower,open=true]"
+                        " if entity @a[distance=..2.5,scores={osmc_enc_g=%3}] run function osmc_enc:ev/hf/exit\n")
+                        .arg(dm.x).arg(dm.z).arg(d + 1);
+                    leave += QStringLiteral(
+                        "execute positioned %1 -40 %2 if block %1 -40 %2 minecraft:oak_door[half=lower,open=true]"
+                        " if entity @a[distance=..2.5,scores={osmc_enc_g=%3}] run function osmc_enc:ev/hf/exit\n")
+                        .arg(dc.x).arg(dc.z).arg(d + 1);
+                }
+                add(ev + QStringLiteral("hf/leave.mcfunction"), leave.toUtf8());
+                QString enter10 = QStringLiteral(
+                    "# the night's doors watched every half-second: an open handle near a person trades them\n");
+                for (int j = 0; j < halfs.size(); ++j)
+                    enter10 += QStringLiteral(
+                        "execute if score #hf_%1 osmc_enc matches 1 in minecraft:overworld positioned %2 %3 %4"
+                        " if block %2 %3 %4 minecraft:oak_door[half=lower,open=true]"
+                        " if entity @a[distance=..2.5] run function %5\n")
+                        .arg(j).arg(halfs[j].x).arg(halfs[j].y).arg(halfs[j].z)
+                        .arg(fp + QStringLiteral("hf/%1/enter").arg(j));
+                add(ev + QStringLiteral("hf/enter10.mcfunction"), enter10.toUtf8());
+                tickHalf = QStringLiteral(
+                    "scoreboard players add #hf_t osmc_enc_t 1\n"
+                    "execute if score #hf_t osmc_enc_t matches 10.. run scoreboard players set #hf_t osmc_enc_t 0\n"
+                    "execute if score #hf_t osmc_enc_t matches 0 if score #day osmc_enc_t matches 13000..23999"
+                    " run function osmc_enc:ev/hf/enter10\n"
+                    "execute if score #hf_t osmc_enc_t matches 0 if score #day osmc_enc_t matches 13000..23999"
+                    " in osmc_enc:half if entity @a[scores={osmc_enc_p=0..}] run function osmc_enc:ev/hf/leave\n");
             }
         }
         else if (id == QLatin1String("echo"))
@@ -2479,17 +3039,19 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             // the roll of the cycle. it belongs to the walker (the map-makers' Owner trick), slips
             // away among people, and is gone by dawn; it never makes a sound on its own
             body = QStringLiteral(
-                "# the stray keeps his night walk without any roll; a new one falls in at most ONCE a\n"
-                "# night - the same one-die-a-day rhythm as the place-bound legends (the old dice woke\n"
-                "# him every few cycles, so he was a fixture of every night, not a find)\n"
+                "# the stray keeps his night walk without any roll; the night may fall in as many\n"
+                "# strays as there are people walking it (the owner's cap, not a quota - one dog\n"
+                "# once exists at a time anyway); the old ten-per-cent die stays, and the dread\n"
+                "# still multiplies it the way the cycle does, with its extra calls per tier\n"
                 "execute unless score #day osmc_enc_t matches 18000..23999 run return 0\n"
                 "execute if entity @e[type=minecraft:wolf,tag=osmc_dog] run function osmc_enc:ev/dog/keep\n"
                 "execute if entity @e[type=minecraft:wolf,tag=osmc_dog] run return 0\n"
                 "execute unless entity @a run return 0\n"
-                "execute if score #dog_d osmc_enc_t < #dayn osmc_enc_t run scoreboard players set #dog_k osmc_enc_t 0\n"
+                "execute if score #dog_d osmc_enc_t < #dayn osmc_enc_t run scoreboard players set #dog_n osmc_enc_t 0\n"
                 "execute if score #dog_d osmc_enc_t < #dayn osmc_enc_t run scoreboard players operation #dog_d osmc_enc_t = #dayn osmc_enc_t\n"
-                "execute if score #dog_k osmc_enc_t matches 1 run return 0\n"
-                "scoreboard players set #dog_k osmc_enc_t 1\n"
+                "scoreboard players set #plr osmc_enc_t 0\n"
+                "execute as @a run scoreboard players add #plr osmc_enc_t 1\n"
+                "execute if score #dog_n osmc_enc_t >= #plr osmc_enc_t run return 0\n"
                 "function osmc_enc:ev/dog/roll\n");
             add(ev + QStringLiteral("dog/roll.mcfunction"), QByteArray(
                 "# not every street is a road a stray takes\n"
@@ -2500,6 +3062,7 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             add(ev + QStringLiteral("dog/join.mcfunction"), QByteArray(
                 "# a dog with no collar falls in ahead of the walker, on the same path\n"
                 "summon minecraft:wolf ~ ~ ~ {Tags:[\"osmc_dog\"],Silent:1b}\n"
+                "scoreboard players add #dog_n osmc_enc_t 1\n"
                 "tp @e[type=minecraft:wolf,tag=osmc_dog,distance=..2,limit=1] ^ ^ ^16\n"
                 "execute rotated as @s positioned ^ ^ ^16 run title @a[distance=..20] actionbar"
                 " {\"text\":\"a dog with no collar falls in beside you\","
@@ -2525,7 +3088,8 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                 "playsound minecraft:entity.wolf.whine master @a[distance=..24] ~ ~ ~ 0.35 0.9\n"
                 "kill @s\n").constData());
             load += QStringLiteral(
-                "execute unless score #dog_d osmc_enc_t matches -2147483648.. run scoreboard players set #dog_d osmc_enc_t -1\n");
+                "execute unless score #dog_d osmc_enc_t matches -2147483648.. run scoreboard players set #dog_d osmc_enc_t -1\n"
+                "execute unless score #dog_n osmc_enc_t matches -2147483648.. run scoreboard players set #dog_n osmc_enc_t 0\n");
             cycle += QStringLiteral(
                 "execute if score #day osmc_enc_t matches 1000..11999"
                 " run kill @e[type=minecraft:wolf,tag=osmc_dog]\n").toUtf8();
@@ -2600,11 +3164,12 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             else
             {
                 load += QStringLiteral("scoreboard players set #k8 osmc_enc_t 8\n");
-                body = nearRoll(id, 19000, 23999, lamps, QStringLiteral("moth/"));
+                body = nearRoll(id, 19000, 23999, lamp120, QStringLiteral("moth/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag);
                 static const int kOrbit[8][2] = { {2, 0}, {1, 1}, {0, 2}, {-1, 1}, {-2, 0}, {-1, -1}, {0, -2}, {1, -1} };
-                for (int j = 0; j < lamps.size(); ++j)
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const Cell& light = p.cells.first();
                     const QString pth = ev + QStringLiteral("moth/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("moth/%1/").arg(j);
@@ -2649,10 +3214,11 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 0, 23999, lamps, QStringLiteral("hush/"));
-                for (int j = 0; j < lamps.size(); ++j)
+                body = nearRoll(id, 0, 23999, lamp120, QStringLiteral("hush/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag);
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const QString pth = ev + QStringLiteral("hush/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("hush/%1/").arg(j);
                     add(pth + QStringLiteral("go.mcfunction"), QStringLiteral(
@@ -3263,10 +3829,11 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 20000, 23999, lamps, QStringLiteral("ph/"));
-                for (int j = 0; j < lamps.size(); ++j)
+                body = nearRoll(id, 20000, 23999, lamp120, QStringLiteral("ph/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag);
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const Cell& light = p.cells.first();
                     const QString pth = ev + QStringLiteral("ph/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("ph/%1/").arg(j);
@@ -3616,12 +4183,13 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 12000, 13999, lamps, QStringLiteral("ls/"))
+                body = nearRoll(id, 12000, 13999, lamp120, QStringLiteral("ls/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag)
                     + QStringLiteral("# (dusk only: this is an event of the last light, the window above is tight)\n");
                 static const int kLen[3] = { 6, 12, 18 };   // the three lengths of the seam
-                for (int j = 0; j < lamps.size(); ++j)
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const int ax = p.dir & 3;
                     const int ox = (ax == 1) ? 1 : (ax == 3) ? -1 : 0;   // away from the road edge
                     const int oz = (ax == 0) ? -1 : (ax == 2) ? 1 : 0;
@@ -3671,10 +4239,11 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             if (lamps.isEmpty()) body = noPlace;
             else
             {
-                body = nearRoll(id, 18000, 23999, lamps, QStringLiteral("rs/"));
-                for (int j = 0; j < lamps.size(); ++j)
+                body = nearRoll(id, 18000, 23999, lamp120, QStringLiteral("rs/"),
+                                QStringLiteral("#ch"), QStringLiteral("#rolls"), -1, lamp120Tag);
+                for (int j = 0; j < lamp120.size(); ++j)
                 {
-                    const Prop& p = lamps[j];
+                    const Prop& p = lamp120[j];
                     const QString pth = ev + QStringLiteral("rs/%1/").arg(j);
                     const QString fnp = fp + QStringLiteral("rs/%1/").arg(j);
                     add(pth + QStringLiteral("go.mcfunction"), QStringLiteral(
@@ -3913,12 +4482,39 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
             // breath later, so some dives bite and others pop a couple of blocks short of the
             // victim. The scheduled quiet scatters the stragglers, sunrise burns what a roof hid;
             // open roofs only — two cells above the witness must be sky for the sky to open
-            body = gate(13000, 23999, 2) + QStringLiteral(
+            body = QStringLiteral(
+                "# the swarm of the night is budgeted (the owner's rule): as many swarms as the\n"
+                "# people awake, twice as many once the dread reaches fifty. The dice stay the\n"
+                "# old two per cent, the dread multiplies them its usual way - the extra calls\n"
+                "# of its tier; and above seventy-five the night owes one screech at least, so\n"
+                "# if none has flown by the small hours the sky opens there anyway\n"
+                "execute unless score #day osmc_enc_t matches 13000..23999 run return 0\n"
+                "execute unless entity @a run return 0\n"
+                "execute if score #bat_d osmc_enc_t < #dayn osmc_enc_t run scoreboard players set #bat_c osmc_enc_t 0\n"
+                "execute if score #bat_d osmc_enc_t < #dayn osmc_enc_t run scoreboard players operation #bat_d osmc_enc_t = #dayn osmc_enc_t\n"
+                "scoreboard players set #plr osmc_enc_t 0\n"
+                "execute as @a run scoreboard players add #plr osmc_enc_t 1\n"
+                "scoreboard players operation #bat_lim osmc_enc_t = #plr osmc_enc_t\n"
+                "execute if score #lv osmc_enc_t matches 2.. run scoreboard players operation #bat_lim osmc_enc_t += #plr osmc_enc_t\n"
+                "execute if score #bat_c osmc_enc_t >= #bat_lim osmc_enc_t run return 0\n"
+                // the owed swarm: the deep hours, a heavy dread, and a sky that has been quiet
+                // all night; the go itself still asks for two cells of open roof above
+                "execute if score #lv osmc_enc_t matches 3.. if score #bat_c osmc_enc_t matches 0"
+                " if score #day osmc_enc_t matches 22000..23999 as @a[limit=1,sort=random] at @s"
+                " run function osmc_enc:ev/bats/go\n"
+                "execute if score #lv osmc_enc_t matches 3.. if score #bat_c osmc_enc_t matches 0"
+                " if score #day osmc_enc_t matches 22000..23999 run return 0\n"
+                "execute store result score #enc_r osmc_enc_t run random value 1..100\n"
+                "execute unless score #enc_r osmc_enc_t matches 1..2 run return 0\n"
                 "execute as @a[limit=1,sort=random] at @s run function osmc_enc:ev/bats/go\n");
+            load += QStringLiteral(
+                "execute unless score #bat_d osmc_enc_t matches -2147483648.. run scoreboard players set #bat_d osmc_enc_t -1\n"
+                "execute unless score #bat_c osmc_enc_t matches -2147483648.. run scoreboard players set #bat_c osmc_enc_t 0\n");
             QString go = QStringLiteral(
                 "# a closed roof above the witness is no sky: the swarm needs two air cells\n"
                 "execute unless block ~ ~6 ~ minecraft:air run return 0\n"
                 "execute unless block ~ ~12 ~ minecraft:air run return 0\n"
+                "scoreboard players add #bat_c osmc_enc_t 1\n"
                 "execute store result score #bat_n osmc_enc_t run random value 6..12\n"
                 "playsound minecraft:entity.bat.takeoff master @a[distance=..40] ~ ~6 ~ 1.0 0.7\n"
                 "playsound minecraft:entity.phantom.ambient master @a[distance=..40] ~ ~14 ~ 0.5 1.3\n");
@@ -4389,8 +4985,8 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
                        "scoreboard players add #tsync osmc_enc_t 1\n"
                        "execute if score #tsync osmc_enc_t matches 20.. run function osmc_enc:time/sync\n"
                        "execute if score #tsync osmc_enc_t matches 20.. run scoreboard players set #tsync osmc_enc_t 0\n")
-            + tickGlass.toUtf8() + tickKill.toUtf8() + tickFob.toUtf8() + tickJack.toUtf8() + tickBats.toUtf8()
-            + tickScare.toUtf8() + tickLake.toUtf8() + tickTp.toUtf8());
+            + tickGlass.toUtf8() + tickKill.toUtf8() + tickFob.toUtf8() + tickJack.toUtf8() + tickBlink.toUtf8() + tickBats.toUtf8()
+            + tickScare.toUtf8() + tickLake.toUtf8() + tickHalf.toUtf8() + tickTp.toUtf8());
     add(fn + QStringLiteral("cycle.mcfunction"), cycle.toUtf8());
     add(fn + QStringLiteral("time/sync.mcfunction"),
         QByteArray("# the game clock as the pack sees it, one call every 20 ticks: /time commands\n"
@@ -4400,8 +4996,8 @@ void EncPack::build(const AddFn& addIn, const QSet<QString>& off, const QVector<
     // unused one changes nothing in the game (the fields the target formats do not know are ignored)
     add(QStringLiteral("datapacks/osmc_enc/data/osmc_enc/dimension_type/fog.json"), QByteArray(
         "{\"logical_height\":64,\"min_y\":-64,\"height\":64,\"effects\":\"minecraft:overworld\","
-        "\"fixed_time\":13500,"
-        "\"has_skylight\":true,\"has_ceiling\":false,\"ambient_light\":0.1,\"natural\":false,"
+        "\"fixed_time\":18000,"
+        "\"has_skylight\":true,\"has_ceiling\":false,\"ambient_light\":0.0,\"natural\":false,"
         "\"bed_works\":false,\"respawn_anchor_works\":false,\"piglin_safe\":false,\"has_raids\":false,"
         // 26.x made these REQUIRED of every dimension_type (1.21.x takes them as the same defaults):
         // no dragon, no scaling, the overworld's own fire line; the void biome has no spawn entries

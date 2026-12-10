@@ -1608,15 +1608,15 @@ void ObjectVoxelizer::buildStairs()
                 }
             return true;
         };
-        Slot f910{ -1, 0, 0, true };                            // the flight 9 -> 10 (the 9 1/2 floor's door)
+        QVector<Slot> f910s;                        // the flight between the 9th and the 10th floors (the 9 1/2 floor's doors)
         for (int k = 1; k < nStories; ++k)                      // the flight floor(k-1) -> floor k
-        {
+        {                                                       // (a walker counts the ground as the 1st, the code numbers it 0)
             const int lyS = lyLow + 1 + k * storyP;             // the slab plane — the same formula
             if (lyS > lyHigh - (lowF ? 1 : 2)) break;           // as in the slab pass below; the private sector:
                                                                 // the slab INSTEAD of the ceiling — the row lyHigh-1 is allowed
             bool anyFit = false;
             for (const Slot& sl : slotList)
-                if (tryFlight(sl, lyS, true)) { anyFit = true; if (k == 10 && f910.s0 < 0) f910 = sl; }
+                if (tryFlight(sl, lyS, true)) { anyFit = true; if (k == 9) f910s.append(sl); }
             if (!anyFit)
             {   // A building of different heights (for example low wings at the edges and a higher middle): for the upper floors that exist only over part of the building there are no stairs
                 // of the first floor — we look for a NEW slot right at this level (the widest window, as far as possible from those already standing); the next floors use the same one.
@@ -1649,7 +1649,7 @@ void ObjectVoxelizer::buildStairs()
                 }
                 if (nb.s0 >= 0)
                 {
-                    slotList << nb;
+                    slotList << nb; if (k == 9) f910s.append(nb);
                     anyFit = tryFlight(nb, lyS, true);
                 }
             }
@@ -1666,11 +1666,11 @@ void ObjectVoxelizer::buildStairs()
         // The night picks its host among the baked doors itself, so the pool may be generous.
         if (halfDoors && resid && !priv && nStories >= 10)
         {
-            if (f910.s0 >= 0)
+            for (const Slot& f910 : f910s)
             {
                 static const int kD[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };   // N E S W
                 const QVector<int> fl = slotRect(f910);         // the flight's plan - a door does not stand in it
-                const int lyS10 = lyLow + 1 + 10 * storyP;      // the slab plane the remembered flight lands on
+                const int lyS10 = lyLow + 1 + 9 * storyP;       // the slab plane the remembered flight lands on
                 const int jLo = std::max(2, R - 3), jHi = R - 2;   // standable steps, both door rows under the slab
                 bool got = false;
                 for (int j = jLo; j <= jHi && !got; ++j)
@@ -1694,7 +1694,7 @@ void ObjectVoxelizer::buildStairs()
                             hd.idLow = hd.idHigh = id;
                             hd.face = (d + 2) & 3;              // the door looks at the flight it stands beside
                             halfDoors->append(hd);
-                            got = true;                         // one door per house, as before
+                            got = true;                         // one door per stair flight (a user word: doors on every stair)
                         }
                     }
                 }

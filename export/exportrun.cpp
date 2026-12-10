@@ -946,6 +946,20 @@ bool ExportRun::writeZip()
                 m.x = p.x; m.y = p.y; m.z = p.z;
                 m.tags << QStringLiteral("osmc.enc") << QLatin1String(EncPack::kKindTag[p.kind])
                        << QStringLiteral("osmc.p%1").arg(p.idx);
+                // the blink's shared step dispatches on the light's style (docs/city-encounters.md):
+                // lam0 the park post's standing lantern, lam1..4 the street post's wing toward the
+                // road (east, west, south, north), lam5 the OSM mast's two glowstones; the first
+                // 120 anchors of the list also serve the six per-place lamp events (osmc.lamp120)
+                if (p.kind == EncPack::kEpLamp)
+                {   int style = 5;
+                    if (p.dir == EncPack::kLightStanding) style = 0;
+                    else if (p.dir == EncPack::kLightHanging && !p.cells.isEmpty())
+                    {   const EncPack::Cell& lc = p.cells.value(0);
+                        style = lc.x > p.x ? 1 : lc.x < p.x ? 2 : lc.z > p.z ? 3 : 4;
+                    }
+                    m.tags << QStringLiteral("osmc.lam%1").arg(style);
+                    if (p.idx < 120) m.tags << QStringLiteral("osmc.lamp120");
+                }
                 encByChunk[pairKey(p.x >> 4, p.z >> 4)].append(m);
             }
             // the stop-teleport buttons (docs/city-encounters.md): 1.21.x gets an invisible marker the
